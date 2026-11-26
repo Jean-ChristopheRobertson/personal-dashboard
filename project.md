@@ -56,7 +56,7 @@ The first usable milestone should prioritize items 1–3. Calendar OAuth and fin
 - API behavior is documented and contract-tested; critical domain flows have unit and integration coverage, with an end-to-end smoke test for sign-in and a core dashboard action.
 - No secrets or personal data are committed to Git. Test data is synthetic.
 - The application gives a useful response when an optional data source is missing or stale.
-- A local observability profile can show service health and request/error metrics; the setup is optional for everyday development.
+- A local observability profile can show service traffic, errors, latency, provisional 7-day SLOs, and filtered application logs; the setup is optional for everyday development.
 - AWS deployment is not required for the first usable release.
 
 ## 5. Proposed architecture
@@ -68,6 +68,8 @@ flowchart LR
     User[JC / browser] --> Web[TypeScript web UI and BFF]
     Web -->|REST| API[Go personal data API]
     API --> DB[(PostgreSQL)]
+    Web -->|REST| NHL[Go NHL scores service]
+    NHL -->|Read-only scoreboard| NHLProvider[NHL scoreboard API]
     Web -->|read-only OAuth, later| Providers[One calendar provider]
     Providers --> Sync[Python integration / analytics job, later]
     Sync -->|validated data via API or job interface| API
@@ -101,6 +103,8 @@ This is a proposed logical design, not a requirement to deploy every box in the 
 - REST over HTTPS at service boundaries; specify OpenAPI contracts and version deliberately.
 - The browser should call the BFF or a single well-defined API origin rather than learning internal service topology.
 - The Go API owns authoritative domain writes and PostgreSQL transactions.
+- The `weather-service` provides read-only current weather: it fetches Ottawa conditions from Open-Meteo, while the dashboard polls it through the `/api` proxy and displays metric results.
+- `nhl-service` is a separate, read-only Go service to practice independent service deployment and frontend proxying. It returns today's league-wide games, or the next game day when today's schedule is empty. Keep other domain features in the weather service unless a separate boundary is justified.
 - Integration jobs validate and normalize external data; credentials are scoped read-only and never exposed to the browser or logs.
 - Track integration freshness and sync errors as first-class status, without logging sensitive payloads.
 - Define idempotency/retry behavior before scheduling recurring syncs.
@@ -191,10 +195,13 @@ Do not use real personal data in a cloud environment until authentication/author
 
 ## 9. Reliability and observability
 
-- Instrument request counts, latency, errors, dependency health, and job/sync outcomes using OpenTelemetry conventions where practical.
-- Use structured logs with correlation/request IDs; redact credentials, OAuth tokens, finance details, and unnecessary calendar/task content.
-- Grafana dashboards should answer: Is the app available? Which dependency is failing? Are API errors or latency increasing? When did each integration last succeed? Develop and validate these dashboards locally; if the app is deployed, the preferred learning goal is to run the observability stack on that host too, after verifying resource headroom and retention costs.
-- Define initial service-level objectives only after observing local behavior; keep them appropriate for a personal project. Candidate measures include successful core API requests and dashboard load latency.
+- Both Go services expose request counters and latency histograms at `/metrics`, with bounded route/method/status labels. `/healthz` and `/metrics` are excluded from user-facing SLI calculations.
+- Request middleware adds an `X-Request-ID` response header and writes structured JSON logs. When `OTEL_EXPORTER_OTLP_ENDPOINT` is configured, logs are also sent via OTLP HTTP to the local Collector and Loki.
+- The provisioned Grafana dashboard shows traffic, 5xx rate, p95 latency, 7-day SLI measurements, and service/severity-filtered logs. Prometheus retains seven days locally.
+- Initial learning SLOs: at least 99% of user-facing requests return non-5xx, and at least 95% of successful requests complete in under one second, measured over a rolling seven-day window. These provisional targets are not production promises; 4xx responses count as non-5xx successes, and new storage needs seven days to collect a full window.
+- Dependency-health and integration freshness metrics, alerting, and production-grade availability commitments remain future work.
+- Redact credentials, OAuth tokens, finance details, and unnecessary calendar/task content from structured logs. Keep metrics cardinality bounded; do not use user IDs, transaction IDs, or event titles as metric labels.
+- If deployed, the preferred learning goal is to run the observability stack alongside the app only after verifying resource headroom, access controls, retention, and costs.
 - Alerts should be actionable, low-noise, and include a runbook. Local alerts may be simulated; for a hosted stack, add an external heartbeat/dead-man signal if practical, since monitoring on the same host cannot report that host's outage.
 - Keep metrics cardinality bounded; do not use user IDs, transaction IDs, or event titles as metric labels.
 - Degrade gracefully on provider/API failure, retain last known good data where safe, show freshness, retry with bounded backoff, and expose a manual refresh where appropriate.
@@ -225,7 +232,9 @@ Do not use real personal data in a cloud environment until authentication/author
   ├── apps/
   │   └── web/                  # React + Vite + TypeScript dashboard
   ├── services/
-  │   ├── api/                  # Go API: cmd/api/, internal/
+  │   ├── weather-service/      # Go API for weather and summary endpoints
+  │   ├── nhl-service/          # Go NHL scores service
+  │   ├── shared/telemetry/     # Shared Go HTTP metrics and structured logging
   │   └── worker-python/        # Add during integration/analytics phase
   ├── contracts/
   │   └── openapi/              # API contract shared by UI, API, and tests

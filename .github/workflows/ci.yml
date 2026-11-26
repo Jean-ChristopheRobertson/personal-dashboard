@@ -26,17 +26,36 @@ jobs:
       - run: npm run typecheck
       - run: npm run build
 
-  api:
-    name: Go API checks
+  weather-service:
+    name: Weather service checks
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: services/api
+        working-directory: services/weather-service
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
-          go-version: '1.26.x'
-          cache-dependency-path: services/api/go.mod
+          go-version: '1.27.x'
+          cache-dependency-path: |
+            services/weather-service/go.sum
+            services/shared/telemetry/go.sum
+      - run: go test ./...
+      - run: go vet ./...
+
+  nhl-service:
+    name: NHL service checks
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/nhl-service
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.x'
+          cache-dependency-path: |
+            services/nhl-service/go.sum
+            services/shared/telemetry/go.sum
       - run: go test ./...
       - run: go vet ./...

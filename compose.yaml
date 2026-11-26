@@ -4,6 +4,9 @@ services:
   web:
     build:
       context: ./apps/web
+    environment:
+      VITE_WEATHER_SERVICE_PROXY_TARGET: http://weather-service:8080
+      VITE_NHL_SERVICE_PROXY_TARGET: http://nhl-service:8081
     ports:
       - "127.0.0.1:5173:5173"
     volumes:
@@ -11,19 +14,32 @@ services:
       - ./apps/web/index.html:/app/index.html
       - ./apps/web/vite.config.ts:/app/vite.config.ts
     depends_on:
-      - api
+      - weather-service
+      - nhl-service
 
-  api:
+  weather-service:
     build:
-      context: ./services/api
+      context: .
+      dockerfile: services/weather-service/Dockerfile
     environment:
       PORT: "8080"
       DATABASE_URL: postgres://${POSTGRES_USER:-dashboard}:${POSTGRES_PASSWORD:-local-only-change-me}@db:5432/${POSTGRES_DB:-dashboard}?sslmode=disable
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:
       db:
         condition: service_healthy
+
+  nhl-service:
+    build:
+      context: .
+      dockerfile: services/nhl-service/Dockerfile
+    environment:
+      PORT: "8081"
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+    ports:
+      - "127.0.0.1:8081:8081"
 
   db:
     image: postgres:17-alpine
@@ -50,9 +66,11 @@ services:
       - "127.0.0.1:9090:9090"
     volumes:
       - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./observability/prometheus/rules:/etc/prometheus/rules:ro
       - prometheus-data:/prometheus
     depends_on:
-      - api
+      - weather-service
+      - nhl-service
 
   loki:
     image: grafana/loki:3.5.0

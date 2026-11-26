@@ -1,8 +1,8 @@
 {
   "id": null,
   "uid": "dashboard-api-overview",
-  "title": "Dashboard API overview",
-  "tags": ["personal-dashboard", "api"],
+  "title": "Weather Service overview",
+  "tags": ["personal-dashboard", "weather-service"],
   "timezone": "browser",
   "schemaVersion": 39,
   "version": 1,
@@ -11,7 +11,7 @@
     {
       "id": 1,
       "type": "stat",
-      "title": "API uptime",
+      "title": "Weather service uptime",
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [{ "expr": "dashboard_api_uptime_seconds", "refId": "A" }],
       "gridPos": { "h": 5, "w": 8, "x": 0, "y": 0 },

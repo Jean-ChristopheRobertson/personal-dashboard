@@ -1,0 +1,160 @@
+openapi: 3.1.0
+info:
+  title: Personal Dashboard API
+  version: 0.1.0
+  description: Initial local API contract; expand alongside implemented endpoints.
+servers:
+  - url: http://localhost:8080
+paths:
+  /healthz:
+    get:
+      operationId: getHealth
+      summary: Check API process health
+      responses:
+        '200':
+          description: API is responding
+          content:
+            text/plain:
+              schema:
+                type: string
+  /api/v1/summary:
+    get:
+      operationId: getSummary
+      summary: Get the scaffold status summary
+      responses:
+        '200':
+          description: API scaffold status
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, service, message]
+                properties:
+                  status:
+                    type: string
+                  service:
+                    type: string
+                  message:
+                    type: string
+  /api/v1/weather:
+    get:
+      operationId: getCurrentWeather
+      summary: Get current weather for Ottawa, Ontario
+      description: Returns current conditions from Open-Meteo in metric units.
+      responses:
+        '200':
+          description: Current Ottawa weather
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - location
+                  - temperatureC
+                  - apparentTemperatureC
+                  - relativeHumidityPercent
+                  - windSpeedKmh
+                  - weatherCode
+                  - isDay
+                  - observedAt
+                properties:
+                  location:
+                    type: string
+                    example: Ottawa, Ontario
+                  temperatureC:
+                    type: number
+                    description: Air temperature in degrees Celsius.
+                  apparentTemperatureC:
+                    type: number
+                    description: Apparent temperature in degrees Celsius.
+                  relativeHumidityPercent:
+                    type: integer
+                    description: Relative humidity as a percentage.
+                  windSpeedKmh:
+                    type: number
+                    description: Wind speed in kilometres per hour.
+                  weatherCode:
+                    type: integer
+                    description: WMO weather interpretation code.
+                  isDay:
+                    type: boolean
+                  observedAt:
+                    type: string
+                    description: Observation time in the America/Toronto timezone.
+        '502':
+          description: Weather provider is unavailable or returned invalid data
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error]
+                properties:
+                  error:
+                    type: string
+  /api/v1/scores:
+    get:
+      servers:
+        - url: http://localhost:8081
+      operationId: getNhlScores
+      summary: Get today's NHL scores or the next game day
+      description: Returns all games for today, or the next scheduled game day when there are no games today.
+      responses:
+        '200':
+          description: NHL scoreboard
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [date, isUpcoming, games]
+                properties:
+                  date:
+                    type: string
+                    format: date
+                  isUpcoming:
+                    type: boolean
+                  games:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, startTimeUtc, state, awayTeam, homeTeam]
+                      properties:
+                        id:
+                          type: integer
+                        startTimeUtc:
+                          type: string
+                          format: date-time
+                        state:
+                          type: string
+                          description: NHL game state such as FUT, LIVE, or OFF.
+                        period:
+                          type: integer
+                        periodType:
+                          type: string
+                        timeRemaining:
+                          type: string
+                        awayTeam:
+                          $ref: '#/components/schemas/ScoreTeam'
+                        homeTeam:
+                          $ref: '#/components/schemas/ScoreTeam'
+        '502':
+          description: NHL scoreboard provider is unavailable or returned invalid data
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error]
+                properties:
+                  error:
+                    type: string
+components:
+  schemas:
+    ScoreTeam:
+      type: object
+      required: [name, abbreviation]
+      properties:
+        name:
+          type: string
+        abbreviation:
+          type: string
+        score:
+          type: integer
