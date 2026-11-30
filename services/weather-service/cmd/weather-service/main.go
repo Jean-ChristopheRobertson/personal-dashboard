@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"log/slog"
@@ -10,6 +11,7 @@ import (
 	"os"
 	"time"
 
+	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/jean-christopherobertson/personal-dashboard/services/shared/telemetry"
 )
 
@@ -65,10 +67,29 @@ func run() error {
 		}
 	}()
 
+	databaseURL := os.Getenv("DATABASE_URL")
+	if databaseURL == "" {
+		return errors.New("DATABASE_URL must be set to start the dashboard API")
+	}
+	db, err := sql.Open("pgx", databaseURL)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		if err := db.Close(); err != nil {
+			slog.Error("close database connection", "error", err)
+		}
+	}()
+	pingCtx, cancelPing := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancelPing()
+	if err := db.PingContext(pingCtx); err != nil {
+		return errors.New("connect to PostgreSQL: " + err.Error())
+	}
+
 	addr := ":" + envOr("PORT", "8080")
 	server := &http.Server{
 		Addr:              addr,
-		Handler:           newHandler(),
+		Handler:           newHandlerWithHabitStore(postgresHabitStore{db: db}),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	slog.Info("API listening", "address", addr)
@@ -84,6 +105,14 @@ func newHandler() http.Handler {
 }
 
 func newHandlerWithWeatherProvider(client *http.Client, providerURL string) http.Handler {
+	return newHandlerWithWeatherProviderAndStore(client, providerURL, nil)
+}
+
+func newHandlerWithHabitStore(store habitStore) http.Handler {
+	return newHandlerWithWeatherProviderAndStore(&http.Client{Timeout: 5 * time.Second}, openMeteoURL, store)
+}
+
+func newHandlerWithWeatherProviderAndStore(client *http.Client, providerURL string, store habitStore) http.Handler {
 	metrics := telemetry.NewHTTPMetrics("weather-service", "/healthz", "/api/v1/summary", "/api/v1/weather", "/metrics")
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
@@ -94,10 +123,13 @@ func newHandlerWithWeatherProvider(client *http.Client, providerURL string) http
 		writeJSON(w, http.StatusOK, summary{
 			Status:  "ok",
 			Service: "personal-dashboard-weather-service",
-			Message: "Ottawa weather is available; dashboard data endpoints are coming next.",
+			Message: "Habit tracking is available; other dashboard data endpoints are coming next.",
 		})
 	})
 	mux.HandleFunc("GET /api/v1/weather", weatherHandler(client, providerURL))
+	if store != nil {
+		mux.Handle("/", habitHandler(store))
+	}
 	mux.Handle("GET /metrics", metrics)
 
 	return metrics.Middleware(mux)

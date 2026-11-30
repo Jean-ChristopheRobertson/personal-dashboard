@@ -1,8 +1,8 @@
 # Personal Dashboard
 
-Local-first personal dashboard and software-learning project. The current scaffold contains a React + Vite + TypeScript frontend, Go services named `weather-service` and `nhl-service`, PostgreSQL, and an optional local observability profile (Prometheus, Loki, Grafana, and OpenTelemetry Collector).
+Local-first personal dashboard and software-learning project. The app includes a React + Vite + TypeScript frontend, Go services named `weather-service` and `nhl-service`, a PostgreSQL-backed habit tracker, and an optional local observability profile (Prometheus, Loki, Grafana, and OpenTelemetry Collector).
 
-> This is an early development scaffold, not an authenticated or production-ready application. The dashboard mixes synthetic preview content with live Ottawa weather; the API does not yet persist dashboard data. Do not enter real personal or financial information.
+> This is an early development scaffold, not an authenticated or production-ready application. Habit data is persisted locally in PostgreSQL; other dashboard content still includes synthetic preview data alongside live Ottawa weather. Do not enter real personal or financial information.
 
 ## Prerequisites
 
@@ -18,25 +18,32 @@ From the repository root in PowerShell:
 ```powershell
 Copy-Item .env.example .env
 # Optional: edit .env and replace the local-only passwords.
-docker compose up --build
+$env:OTEL_EXPORTER_OTLP_ENDPOINT = "http://otel-collector:4318"
+docker compose --profile observability up --build
 ```
+
+For the app and database without observability, use `docker compose up --build` instead. Start the chosen stack with one Compose command so its services share the same configuration.
 
 Open:
 
 - Dashboard: http://localhost:5173
+- Habit API: http://localhost:8080/api/v1/habits (requires `from` and `to` dates in `YYYY-MM-DD` format)
 - Weather service health: http://localhost:8080/healthz
 - Weather service sample summary: http://localhost:8080/api/v1/summary
 - Current Ottawa weather: http://localhost:8080/api/v1/weather
 - NHL scores service: http://localhost:8081/api/v1/scores
 
-Start the full local observability profile in a second terminal:
+This sends the containerized Go services' structured logs to the local OpenTelemetry Collector; without the environment variable, they still write JSON logs to their container output. Then open Grafana at http://localhost:3000 (default local-only credentials: `admin` / `local-only-change-me`) and open the **Service traffic, SLOs & logs** dashboard. Prometheus is available at http://localhost:9090. It scrapes both Go services and retains seven days of metrics.
+
+The habit tracker lets you create, edit, prioritize, and delete habits, set a target of 1–7 completions per week, and record a daily check-in. It shows progress toward the current weekly target and a four-week completion history. The weekly activity panel summarizes daily check-ins, goals met, and per-habit progress, with navigation across up to 13 weeks. Habits and completion records are stored in PostgreSQL.
+
+The database initialization scripts run automatically when Compose creates a new database volume. If you already have a local database volume from before the habits migration, apply it once without deleting your data:
 
 ```powershell
-$env:OTEL_EXPORTER_OTLP_ENDPOINT = "http://otel-collector:4318"
-docker compose --profile observability up --build
+docker compose exec -T db psql -U dashboard -d dashboard -f /docker-entrypoint-initdb.d/002_habits.sql
 ```
 
-This sends the containerized Go services' structured logs to the local OpenTelemetry Collector; without the environment variable, they still write JSON logs to their container output. Then open Grafana at http://localhost:3000 (default local-only credentials: `admin` / `local-only-change-me`) and open the **Service traffic, SLOs & logs** dashboard. Prometheus is available at http://localhost:9090. It scrapes both Go services and retains seven days of metrics.
+If you changed the local database name or user in `.env`, use those values in the command.
 
 The dashboard reports traffic, 5xx error rate, p95 latency, and two provisional rolling 7-day SLOs: at least 99% of user-facing requests return a non-5xx response, and at least 95% of successful requests complete under one second. `/healthz` and `/metrics` are excluded; 4xx responses count as non-5xx successes. These are learning targets, not production promises. Newly started storage needs to collect a full seven days before the SLO window is complete.
 
@@ -67,10 +74,16 @@ npm run dev
 ```powershell
 Set-Location services\weather-service
 go test ./...
+```
+
+To run the API directly, first start PostgreSQL with `docker compose up -d db`, then set the local connection string and start the API:
+
+```powershell
+$env:DATABASE_URL = "postgres://dashboard:local-only-change-me@localhost:5432/dashboard?sslmode=disable"
 go run ./cmd/weather-service
 ```
 
-The weather service listens on http://localhost:8080 by default. The NHL service can be run in another terminal:
+The API listens on http://localhost:8080 by default. The NHL service can be run in another terminal:
 
 ```powershell
 Set-Location services\nhl-service
@@ -86,11 +99,11 @@ The weather endpoint fetches current conditions for Ottawa, Ontario from [Open-M
 
 ## Current scaffold
 
-- `apps/web` — React + Vite + TypeScript dashboard preview
-- `services/weather-service` — Go HTTP API with health, summary, current Ottawa weather, request metrics, and structured logs
+- `apps/web` — React + Vite + TypeScript dashboard with a habit tracker and other preview sections
+- `services/weather-service` — Go HTTP API with PostgreSQL-backed habit management and completion history, health, summary, current Ottawa weather, request metrics, and structured logs
 - `services/nhl-service` — separate Go service for NHL schedules and scores
 - `services/shared/telemetry` — shared Go HTTP metrics, request logging, and optional OTLP log export
-- `db/migrations` — initial PostgreSQL table; the API does not yet connect to it
+- `db/migrations` — PostgreSQL schema for habits and dated completion records
 - `observability` — local Prometheus SLI/SLO rules, Loki, Grafana traffic/log dashboard, and OTLP collector config
 - `compose.yaml` — core services plus an optional `observability` profile
 - `.github/workflows/ci.yml` — frontend build/typecheck and Go test/vet checks
@@ -98,8 +111,8 @@ The weather endpoint fetches current conditions for Ottawa, Ontario from [Open-M
 
 ## Next implementation slices
 
-1. Replace the static preview with accessible UI components and define its visual/data contracts.
-2. Connect the Go API to PostgreSQL and add migrations, repository tests, and task/habit endpoints.
-3. Add OpenAPI and contract checks; wire the UI to the API.
+1. Replace remaining static preview content with accessible UI components and real data.
+2. Extend the PostgreSQL-backed API to tasks, learning, and other dashboard data.
+3. Add OpenAPI contract checks and database integration tests.
 4. Add alerting, dependency-health metrics, and integration freshness signals to observability.
 5. Add authentication and integrations only after the security and privacy requirements are designed.

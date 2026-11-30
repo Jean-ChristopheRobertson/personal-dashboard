@@ -20,7 +20,7 @@ paths:
   /api/v1/summary:
     get:
       operationId: getSummary
-      summary: Get the scaffold status summary
+      summary: Get API status and available dashboard features
       responses:
         '200':
           description: API scaffold status
@@ -36,6 +36,122 @@ paths:
                     type: string
                   message:
                     type: string
+  /api/v1/habits:
+    get:
+      operationId: listHabits
+      summary: List habits and completion dates for a date range
+      parameters:
+        - in: query
+          name: from
+          required: true
+          schema:
+            type: string
+            format: date
+        - in: query
+          name: to
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Habits with completion dates in the requested range
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Habit'
+        '400':
+          description: Invalid date range
+    post:
+      operationId: createHabit
+      summary: Create a habit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HabitInput'
+      responses:
+        '201':
+          description: Habit created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Habit'
+        '400':
+          description: Invalid habit
+  /api/v1/habits/{id}:
+    put:
+      operationId: updateHabit
+      summary: Update a habit
+      parameters:
+        - $ref: '#/components/parameters/HabitId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HabitInput'
+      responses:
+        '200':
+          description: Habit updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Habit'
+        '400':
+          description: Invalid habit
+        '404':
+          description: Habit not found
+    delete:
+      operationId: deleteHabit
+      summary: Delete a habit and its completion history
+      parameters:
+        - $ref: '#/components/parameters/HabitId'
+      responses:
+        '204':
+          description: Habit deleted
+        '404':
+          description: Habit not found
+  /api/v1/habits/{id}/completions/{date}:
+    put:
+      operationId: completeHabit
+      summary: Mark a habit complete for a date
+      parameters:
+        - $ref: '#/components/parameters/HabitId'
+        - in: path
+          name: date
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        '204':
+          description: Completion recorded
+        '400':
+          description: Invalid or future date
+        '404':
+          description: Habit not found
+    delete:
+      operationId: removeHabitCompletion
+      summary: Remove a habit completion for a date
+      parameters:
+        - $ref: '#/components/parameters/HabitId'
+        - in: path
+          name: date
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        '204':
+          description: Completion removed
+        '400':
+          description: Invalid date
+        '404':
+          description: Habit not found
   /api/v1/weather:
     get:
       operationId: getCurrentWeather
@@ -147,7 +263,54 @@ paths:
                   error:
                     type: string
 components:
+  parameters:
+    HabitId:
+      in: path
+      name: id
+      required: true
+      schema:
+        type: string
+        format: uuid
   schemas:
+    HabitInput:
+      type: object
+      additionalProperties: false
+      required: [name, priority, weeklyGoal]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        description:
+          type: string
+          maxLength: 500
+        priority:
+          type: string
+          enum: [low, medium, high]
+        weeklyGoal:
+          type: integer
+          minimum: 1
+          maximum: 7
+    Habit:
+      allOf:
+        - $ref: '#/components/schemas/HabitInput'
+        - type: object
+          required: [id, createdAt, updatedAt, completionDays]
+          properties:
+            id:
+              type: string
+              format: uuid
+            createdAt:
+              type: string
+              format: date-time
+            updatedAt:
+              type: string
+              format: date-time
+            completionDays:
+              type: array
+              items:
+                type: string
+                format: date
     ScoreTeam:
       type: object
       required: [name, abbreviation]

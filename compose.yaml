@@ -8,7 +8,7 @@ services:
       VITE_WEATHER_SERVICE_PROXY_TARGET: http://weather-service:8080
       VITE_NHL_SERVICE_PROXY_TARGET: http://nhl-service:8081
     ports:
-      - "127.0.0.1:5173:5173"
+      - "5173:5173"
     volumes:
       - ./apps/web/src:/app/src
       - ./apps/web/index.html:/app/index.html
