@@ -8,6 +8,11 @@ output "aws_region" {
   value       = var.aws_region
 }
 
+output "instance_public_ip" {
+  description = "Public IPv4 address used by the DuckDNS hostname."
+  value       = aws_instance.dashboard.public_ip
+}
+
 output "ssm_start_session_command" {
   description = "Run this with the AWS CLI and Session Manager plugin to open a shell."
   value       = "aws ssm start-session --target ${aws_instance.dashboard.id} --region ${var.aws_region}"

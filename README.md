@@ -74,11 +74,11 @@ Open `http://localhost:8088` on this PC or `http://192.168.2.17:8088` on another
 
 To switch back to the Vite development server, run `docker compose up -d --build`. Both configurations use the same PostgreSQL volume. `docker compose down` preserves it; do not use `docker compose down --volumes` unless you intend to delete the data.
 
-## Provision a private AWS EC2 host
+## Provision a public AWS EC2 dashboard
 
-The Terraform configuration in `infra/aws` creates a `t3.medium` EC2 instance in `ca-central-1`, a dedicated VPC and public subnet, an encrypted 40 GiB root disk, and an IAM role for AWS Systems Manager. The security group has **no inbound rules**; use Systems Manager to administer the instance and Tailscale for private dashboard access. The public IPv4 address is only for outbound package and container downloads. Do not add public web or SSH ingress rules.
+The Terraform configuration in `infra/aws` creates a `t3.medium` EC2 instance in `ca-central-1`, a dedicated VPC and public subnet, an encrypted 40 GiB root disk, and an IAM role for AWS Systems Manager. The security group allows public TCP 80 and 443 only. Caddy redirects HTTP to HTTPS and requires a username and password; SSH and port 8088 remain closed. Use Systems Manager to administer the instance.
 
-The instance installs Docker and the Systems Manager agent. Terraform does not upload the application, copy your local PostgreSQL data, or join the instance to your Tailscale network; those are deliberate manual steps so no repository or Tailscale credentials are stored in Terraform state or user data.
+The instance installs Docker and the Systems Manager agent. Terraform does not upload the application, copy your local PostgreSQL data, or configure DNS or the dashboard password. These remain manual steps so app files and credentials are not stored in Terraform state or user data.
 
 The default size is 2 vCPUs and 4 GiB RAM, with a 40 GiB encrypted disk. Budget roughly **US$36–45/month** for a continuously running instance in this region, before backups, data transfer, and tax. AWS credits reduce eligible charges but do not cap spending. This configuration does not create a billing alarm.
 
@@ -94,13 +94,13 @@ terraform apply dashboard.tfplan
 terraform output
 ```
 
-After applying, use the AWS Console's **Systems Manager → Fleet Manager → Managed nodes → Connect** to open a shell. Install Tailscale on the instance and your devices, authenticate each device to your tailnet, and deploy this repository to the instance. From the repository directory on EC2, start the app with:
+After applying, use the AWS Console's **Systems Manager → Fleet Manager → Managed nodes → Connect** to open a shell. Create a free DuckDNS hostname, point it to the instance public IP (`terraform output -raw instance_public_ip`), and wait for DNS to update. On EC2, set `DASHBOARD_DOMAIN`, `DASHBOARD_USERNAME`, and a bcrypt `DASHBOARD_PASSWORD_HASH` in `.env`; do not commit `.env`. Caddy obtains and renews the HTTPS certificate automatically. Generate a password hash with `caddy hash-password` (run it from the Caddy container if Caddy is not installed on the host). From the repository directory on EC2, start the public production stack with:
 
 ```bash
-docker compose -f compose.yaml -f compose.prod.yaml up -d --build
+sudo docker compose -f compose.yaml -f compose.prod.yaml -f compose.aws.yaml up -d --build
 ```
 
-Then open `http://<EC2-Tailscale-IP>:8088` from a device on your tailnet. To remove the AWS resources, review `terraform plan -destroy` and run `terraform destroy`; this also deletes the EC2 root disk and any PostgreSQL data on it, so export and verify a backup first.
+The browser will prompt for the configured username and password at `https://<your-duckdns-hostname>`. Port 80 is used only for certificate issuance and HTTPS redirection; do not expose port 8088. If the EC2 public IP changes after a stop/start, update the DuckDNS record. To remove the AWS resources, review `terraform plan -destroy` and run `terraform destroy`; this also deletes the EC2 root disk and any PostgreSQL data on it, so export and verify a backup first.
 
 ## Run frontend directly (optional)
 

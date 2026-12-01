@@ -98,10 +98,33 @@ resource "aws_route_table_association" "public" {
 
 resource "aws_security_group" "dashboard" {
   name        = "${var.project_name}-private-access"
-  description = "No inbound internet access; administer through Systems Manager and Tailscale"
+  description = "Public dashboard over HTTPS with Caddy authentication; administer through Systems Manager"
   vpc_id      = aws_vpc.dashboard.id
 
-  ingress = []
+  ingress = [
+    {
+      description      = "HTTP for ACME challenges and HTTPS redirect"
+      from_port        = 80
+      to_port          = 80
+      protocol         = "tcp"
+      cidr_blocks      = ["0.0.0.0/0"]
+      ipv6_cidr_blocks = []
+      prefix_list_ids  = []
+      security_groups  = []
+      self             = false
+    },
+    {
+      description      = "HTTPS dashboard protected by Caddy Basic Auth"
+      from_port        = 443
+      to_port          = 443
+      protocol         = "tcp"
+      cidr_blocks      = ["0.0.0.0/0"]
+      ipv6_cidr_blocks = []
+      prefix_list_ids  = []
+      security_groups  = []
+      self             = false
+    }
+  ]
 
   egress {
     from_port   = 0

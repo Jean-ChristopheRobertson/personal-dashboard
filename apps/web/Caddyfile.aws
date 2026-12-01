@@ -1,0 +1,21 @@
+{$DASHBOARD_DOMAIN} {
+	encode gzip
+
+	basic_auth {
+		{$DASHBOARD_USERNAME} {$DASHBOARD_PASSWORD_HASH}
+	}
+
+	handle_path /nhl-api/* {
+		reverse_proxy nhl-service:8081
+	}
+
+	handle /api/* {
+		reverse_proxy weather-service:8080
+	}
+
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}
