@@ -209,7 +209,7 @@ function App() {
   return (
     <main className="shell">
       <aside className="sidebar">
-        <a className="brand" href="#home" aria-label="Dashboard home">
+        <a className="brand" href="#overview" aria-label="Dashboard home">
           <span className="brand-mark">D</span>
           <span>JC dashboard<span className="brand-dot">.</span></span>
         </a>
@@ -217,8 +217,7 @@ function App() {
         <nav aria-label="Main navigation">
           <a className="nav-item active" href="#overview"><span>◫</span> Overview</a>
           <a className="nav-item" href="#tasks"><span>☷</span> Tasks & habits</a>
-          <a className="nav-item" href="#learning"><span>⌘</span> Learning</a>
-          <a className="nav-item" href="#finance"><span>↗</span> Finance</a>
+          <a className="nav-item" href="#learning"><span>⌘</span> Weekly activity</a>
         </nav>
         <div className="sidebar-bottom">
           <div className="avatar">JC</div>

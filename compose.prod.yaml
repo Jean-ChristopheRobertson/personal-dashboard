@@ -1,0 +1,18 @@
+services:
+  web:
+    build:
+      context: ./apps/web
+      dockerfile: Dockerfile.production
+    ports: !override
+      - "8088:80"
+    volumes: !override []
+    restart: unless-stopped
+
+  weather-service:
+    restart: unless-stopped
+
+  nhl-service:
+    restart: unless-stopped
+
+  db:
+    restart: unless-stopped

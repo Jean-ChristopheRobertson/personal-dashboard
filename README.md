@@ -59,7 +59,48 @@ In another terminal, run `go run ./cmd/weather-service` from `services\weather-s
 
 Stop containers with `Ctrl+C`, or run `docker compose down`. To also delete local database and observability volumes, run `docker compose down --volumes`; this permanently deletes that local state.
 
-All exposed ports bind to `127.0.0.1`. Do not change them to public interfaces or reuse the sample passwords outside local development.
+The development web port (5173) is published on all interfaces so other devices on the local network can connect. The API and database ports remain bound to `127.0.0.1`. The app has no authentication; allow inbound access only on trusted Private networks in Windows Firewall, and do not configure router port forwarding.
+
+## Run the LAN production-like stack
+
+The production overlay builds the frontend as static assets and serves it through Caddy, which proxies API requests to the Go services. It publishes only the web entry point on port 8088; the database and service ports remain loopback-only. Run it from the repository root using the same Compose project so it reuses the existing PostgreSQL volume and habits:
+
+```powershell
+$env:OTEL_EXPORTER_OTLP_ENDPOINT = "http://otel-collector:4318"
+docker compose -f compose.yaml -f compose.prod.yaml --profile observability up -d --build
+```
+
+Open `http://localhost:8088` on this PC or `http://192.168.2.17:8088` on another device on the same network. Allow inbound TCP 8088 on the Private firewall profile only. Anyone on the allowed network can currently view and modify habits because the app has no login; do not expose this port to the internet.
+
+To switch back to the Vite development server, run `docker compose up -d --build`. Both configurations use the same PostgreSQL volume. `docker compose down` preserves it; do not use `docker compose down --volumes` unless you intend to delete the data.
+
+## Provision a private AWS EC2 host
+
+The Terraform configuration in `infra/aws` creates a `t3.medium` EC2 instance in `ca-central-1`, a dedicated VPC and public subnet, an encrypted 40 GiB root disk, and an IAM role for AWS Systems Manager. The security group has **no inbound rules**; use Systems Manager to administer the instance and Tailscale for private dashboard access. The public IPv4 address is only for outbound package and container downloads. Do not add public web or SSH ingress rules.
+
+The instance installs Docker and the Systems Manager agent. Terraform does not upload the application, copy your local PostgreSQL data, or join the instance to your Tailscale network; those are deliberate manual steps so no repository or Tailscale credentials are stored in Terraform state or user data.
+
+The default size is 2 vCPUs and 4 GiB RAM, with a 40 GiB encrypted disk. Budget roughly **US$36–45/month** for a continuously running instance in this region, before backups, data transfer, and tax. AWS credits reduce eligible charges but do not cap spending. This configuration does not create a billing alarm.
+
+Install Terraform and the AWS CLI locally, authenticate with your AWS account, and then run from the repository root:
+
+```powershell
+Set-Location infra\aws
+terraform init
+terraform fmt -check
+terraform validate
+terraform plan -out=dashboard.tfplan
+terraform apply dashboard.tfplan
+terraform output
+```
+
+After applying, use the AWS Console's **Systems Manager → Fleet Manager → Managed nodes → Connect** to open a shell. Install Tailscale on the instance and your devices, authenticate each device to your tailnet, and deploy this repository to the instance. From the repository directory on EC2, start the app with:
+
+```bash
+docker compose -f compose.yaml -f compose.prod.yaml up -d --build
+```
+
+Then open `http://<EC2-Tailscale-IP>:8088` from a device on your tailnet. To remove the AWS resources, review `terraform plan -destroy` and run `terraform destroy`; this also deletes the EC2 root disk and any PostgreSQL data on it, so export and verify a backup first.
 
 ## Run frontend directly (optional)
 
