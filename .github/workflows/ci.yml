@@ -107,3 +107,102 @@ jobs:
             docker tag "personal-dashboard-${image}:ci" "${ECR_REGISTRY}/${repository}:${IMAGE_TAG}"
             docker push "${ECR_REGISTRY}/${repository}:${IMAGE_TAG}"
           done
+
+  deploy-production:
+    name: Deploy production
+    needs:
+      - frontend
+      - weather-service
+      - nhl-service
+      - container-images
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ENABLE_PRODUCTION_DEPLOY == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: production-deploy
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ECR_PUBLISH_ROLE_ARN }}
+          aws-region: ca-central-1
+      - name: Deploy through Systems Manager
+        env:
+          AWS_DEPLOY_INSTANCE_ID: ${{ vars.AWS_DEPLOY_INSTANCE_ID }}
+          AWS_DEPLOY_PATH: ${{ vars.AWS_DEPLOY_PATH }}
+          AWS_ECR_REPOSITORY_PREFIX: ${{ vars.AWS_ECR_REPOSITORY_PREFIX }}
+          AWS_REGION: ca-central-1
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          : "${AWS_DEPLOY_INSTANCE_ID:?Set AWS_DEPLOY_INSTANCE_ID in repository variables}"
+          : "${AWS_DEPLOY_PATH:?Set AWS_DEPLOY_PATH in repository variables}"
+          : "${AWS_ECR_REPOSITORY_PREFIX:?Set AWS_ECR_REPOSITORY_PREFIX in repository variables}"
+          [[ "$AWS_DEPLOY_INSTANCE_ID" =~ ^i-[0-9a-f]+$ ]]
+          [[ "$IMAGE_TAG" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$AWS_DEPLOY_PATH" == /* ]]
+          [[ "$AWS_ECR_REPOSITORY_PREFIX" =~ ^[a-z0-9][a-z0-9-]*$ ]]
+
+          printf -v quoted_path '%q' "$AWS_DEPLOY_PATH"
+          printf -v quoted_prefix '%q' "$AWS_ECR_REPOSITORY_PREFIX"
+          printf -v quoted_region '%q' "$AWS_REGION"
+          printf -v quoted_tag '%q' "$IMAGE_TAG"
+          deploy_script="$(cat scripts/deploy-aws.sh)"
+          remote_command="$(printf '%s\n' \
+            "bash -s <<'DEPLOY_SCRIPT'" \
+            "export AWS_DEPLOY_PATH=${quoted_path}" \
+            "export ECR_REPOSITORY_PREFIX=${quoted_prefix}" \
+            "export AWS_REGION=${quoted_region}" \
+            "export IMAGE_TAG=${quoted_tag}" \
+            "export ECR_REGISTRY=\"\$(aws sts get-caller-identity --query Account --output text).dkr.ecr.\${AWS_REGION}.amazonaws.com\"" \
+            "$deploy_script" \
+            "DEPLOY_SCRIPT")"
+
+          request="$(jq -n \
+            --arg instance "$AWS_DEPLOY_INSTANCE_ID" \
+            --arg command "$remote_command" \
+            --arg sha "$IMAGE_TAG" \
+            '{
+              DocumentName: "AWS-RunShellScript",
+              InstanceIds: [$instance],
+              Comment: ("Deploy " + $sha),
+              TimeoutSeconds: 600,
+              Parameters: {
+                commands: [$command],
+                executionTimeout: ["900"]
+              }
+            }')"
+          command_id="$(aws ssm send-command \
+            --cli-input-json "$request" \
+            --query 'Command.CommandId' \
+            --output text)"
+          echo "Started SSM deployment command ${command_id}."
+
+          for _ in $(seq 1 120); do
+            invocation="$(aws ssm get-command-invocation \
+              --command-id "$command_id" \
+              --instance-id "$AWS_DEPLOY_INSTANCE_ID" \
+              --output json 2>/dev/null || true)"
+            status="$(jq -r '.Status // empty' <<<"$invocation")"
+            case "$status" in
+              Success)
+                jq -r '.StandardOutputContent // empty' <<<"$invocation"
+                exit 0
+                ;;
+              Failed|TimedOut|Cancelled|Cancelling)
+                jq -r '.StandardOutputContent // empty, .StandardErrorContent // empty' <<<"$invocation"
+                exit 1
+                ;;
+              *)
+                sleep 5
+                ;;
+            esac
+          done
+
+          echo "Timed out waiting for the SSM deployment command." >&2
+          exit 1

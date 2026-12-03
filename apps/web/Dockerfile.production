@@ -7,5 +7,6 @@ RUN npm run build
 
 FROM caddy:2-alpine
 COPY Caddyfile /etc/caddy/Caddyfile
+COPY Caddyfile.aws /etc/caddy/Caddyfile.aws
 COPY --from=build /app/dist /srv
 EXPOSE 80

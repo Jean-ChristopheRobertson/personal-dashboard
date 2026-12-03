@@ -247,6 +247,30 @@ resource "aws_iam_role_policy" "github_ecr_publish" {
   })
 }
 
+resource "aws_iam_role_policy" "github_ssm_deploy" {
+  name = "${var.project_name}-ssm-deploy"
+  role = aws_iam_role.github_ecr_publish.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = ["ssm:SendCommand"]
+        Resource = [
+          "arn:aws:ssm:${var.aws_region}::document/AWS-RunShellScript",
+          aws_instance.dashboard.arn
+        ]
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["ssm:GetCommandInvocation"]
+        Resource = "*"
+      }
+    ]
+  })
+}
+
 resource "aws_ecr_repository" "web" {
   name                 = "${var.project_name}/web"
   image_tag_mutability = "IMMUTABLE"
