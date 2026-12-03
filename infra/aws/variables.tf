@@ -10,6 +10,12 @@ variable "project_name" {
   default     = "personal-dashboard"
 }
 
+variable "github_repository" {
+  description = "GitHub owner/repository permitted to publish production images from main."
+  type        = string
+  default     = "Jean-ChristopheRobertson/personal-dashboard"
+}
+
 variable "instance_type" {
   description = "EC2 instance type. t3.medium provides 2 vCPUs and 4 GiB RAM."
   type        = string

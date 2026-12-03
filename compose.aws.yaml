@@ -1,5 +1,7 @@
 services:
   web:
+    build: !reset null
+    image: ${ECR_REGISTRY:?Set ECR_REGISTRY in .env}/${ECR_REPOSITORY_PREFIX:?Set ECR_REPOSITORY_PREFIX in .env}/web:${IMAGE_TAG:?Set IMAGE_TAG in .env}
     ports: !override
       - "80:80"
       - "443:443"
@@ -11,6 +13,14 @@ services:
       - ./apps/web/Caddyfile.aws:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
       - caddy-config:/config
+
+  weather-service:
+    build: !reset null
+    image: ${ECR_REGISTRY:?Set ECR_REGISTRY in .env}/${ECR_REPOSITORY_PREFIX:?Set ECR_REPOSITORY_PREFIX in .env}/weather-service:${IMAGE_TAG:?Set IMAGE_TAG in .env}
+
+  nhl-service:
+    build: !reset null
+    image: ${ECR_REGISTRY:?Set ECR_REGISTRY in .env}/${ECR_REPOSITORY_PREFIX:?Set ECR_REPOSITORY_PREFIX in .env}/nhl-service:${IMAGE_TAG:?Set IMAGE_TAG in .env}
 
 volumes:
   caddy-data:

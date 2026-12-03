@@ -76,7 +76,7 @@ To switch back to the Vite development server, run `docker compose up -d --build
 
 ## Provision a public AWS EC2 dashboard
 
-The Terraform configuration in `infra/aws` creates a `t3.medium` EC2 instance in `ca-central-1`, a dedicated VPC and public subnet, an encrypted 40 GiB root disk, and an IAM role for AWS Systems Manager. The security group allows public TCP 80 and 443 only. Caddy redirects HTTP to HTTPS and requires a username and password; SSH and port 8088 remain closed. Use Systems Manager to administer the instance.
+The Terraform configuration in `infra/aws` creates a `t3.medium` EC2 instance in `ca-central-1`, a dedicated VPC and public subnet, an encrypted 40 GiB root disk, private ECR repositories, and IAM roles for Systems Manager, image pulls, and GitHub Actions image publishing. GitHub Actions uses OIDC and can publish only from `main`; ECR tags are immutable and each repository retains its 20 most recent images. The security group allows public TCP 80 and 443 only. Caddy redirects HTTP to HTTPS and requires a username and password; SSH and port 8088 remain closed. Use Systems Manager to administer the instance.
 
 The instance installs Docker and the Systems Manager agent. Terraform does not upload the application, copy your local PostgreSQL data, or configure DNS or the dashboard password. These remain manual steps so app files and credentials are not stored in Terraform state or user data.
 
@@ -94,13 +94,22 @@ terraform apply dashboard.tfplan
 terraform output
 ```
 
-After applying, use the AWS Console's **Systems Manager → Fleet Manager → Managed nodes → Connect** to open a shell. Create a free DuckDNS hostname, point it to the instance public IP (`terraform output -raw instance_public_ip`), and wait for DNS to update. On EC2, set `DASHBOARD_DOMAIN`, `DASHBOARD_USERNAME`, and a bcrypt `DASHBOARD_PASSWORD_HASH` in `.env`; do not commit `.env`. Caddy obtains and renews the HTTPS certificate automatically. Generate a password hash with `caddy hash-password` (run it from the Caddy container if Caddy is not installed on the host). From the repository directory on EC2, start the public production stack with:
+After applying, add these repository variables under **Settings → Secrets and variables → Actions → Variables**:
+
+- `AWS_ECR_PUBLISH_ROLE_ARN` = `terraform output -raw github_ecr_publish_role_arn`
+- `AWS_ECR_REPOSITORY_PREFIX` = `terraform output -raw ecr_repository_prefix`
+
+Pull requests build all production images without publishing them. Pushes to `main` publish the images to ECR using that commit's SHA as the immutable tag. The AWS OIDC provider URL must not already exist in the account outside this Terraform state; if it does, import or reuse that provider rather than trying to create a duplicate.
+
+This publishes images but does not deploy them yet. Use the AWS Console's **Systems Manager → Fleet Manager → Managed nodes → Connect** to open a shell. The DuckDNS hostname is `jean-christophe-robertson.duckdns.org`; point its A record to the instance public IP (`terraform output -raw instance_public_ip`) and wait for DNS to update. On EC2, install AWS CLI v2 if it is not already available, then set `DASHBOARD_DOMAIN=jean-christophe-robertson.duckdns.org`, `DASHBOARD_USERNAME`, `DASHBOARD_PASSWORD_HASH`, `ECR_REGISTRY`, `ECR_REPOSITORY_PREFIX`, and `IMAGE_TAG` in `.env`; do not commit `.env`. Set `ECR_REGISTRY` and `ECR_REPOSITORY_PREFIX` from the Terraform outputs, and set `IMAGE_TAG` to the full commit SHA shown on GitHub. Caddy obtains and renews the HTTPS certificate automatically. Generate a password hash with `caddy hash-password` (run it from the Caddy container if Caddy is not installed on the host). Log Docker in to ECR using the instance role, then pull and start the immutable images:
 
 ```bash
-sudo docker compose -f compose.yaml -f compose.prod.yaml -f compose.aws.yaml up -d --build
+aws ecr get-login-password --region ca-central-1 | sudo docker login --username AWS --password-stdin "$ECR_REGISTRY"
+sudo docker compose -f compose.yaml -f compose.prod.yaml -f compose.aws.yaml pull
+sudo docker compose -f compose.yaml -f compose.prod.yaml -f compose.aws.yaml up -d --no-build
 ```
 
-The browser will prompt for the configured username and password at `https://<your-duckdns-hostname>`. Port 80 is used only for certificate issuance and HTTPS redirection; do not expose port 8088. If the EC2 public IP changes after a stop/start, update the DuckDNS record. To remove the AWS resources, review `terraform plan -destroy` and run `terraform destroy`; this also deletes the EC2 root disk and any PostgreSQL data on it, so export and verify a backup first.
+The browser will prompt for the configured username and password at `https://jean-christophe-robertson.duckdns.org`. Port 80 is used only for certificate issuance and HTTPS redirection; do not expose port 8088. If the EC2 public IP changes after a stop/start, update the DuckDNS record. ECR image storage has a separate AWS charge; the lifecycle policy limits retained images. To remove the AWS resources, review `terraform plan -destroy` and run `terraform destroy`; this also deletes the EC2 root disk and any PostgreSQL data on it, so export and verify a backup first. ECR repositories must be emptied before Terraform can destroy them.
 
 ## Run frontend directly (optional)
 
