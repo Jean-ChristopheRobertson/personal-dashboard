@@ -17,10 +17,21 @@ services:
   weather-service:
     build: !reset null
     image: ${ECR_REGISTRY:?Set ECR_REGISTRY in .env}/${ECR_REPOSITORY_PREFIX:?Set ECR_REPOSITORY_PREFIX in .env}/weather-service:${IMAGE_TAG:?Set IMAGE_TAG in .env}
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
 
   nhl-service:
     build: !reset null
     image: ${ECR_REGISTRY:?Set ECR_REGISTRY in .env}/${ECR_REPOSITORY_PREFIX:?Set ECR_REPOSITORY_PREFIX in .env}/nhl-service:${IMAGE_TAG:?Set IMAGE_TAG in .env}
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+
+  grafana:
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:?Set GRAFANA_ADMIN_USER in .env}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in .env}
+      GF_SERVER_ROOT_URL: https://${DASHBOARD_DOMAIN:?Set DASHBOARD_DOMAIN in .env}/grafana/
+      GF_SERVER_SERVE_FROM_SUB_PATH: "true"
 
 volumes:
   caddy-data:
