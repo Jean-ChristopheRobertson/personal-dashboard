@@ -61,7 +61,7 @@ services:
   prometheus:
     image: prom/prometheus:v3.5.0
     profiles: [observability]
-    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=7d"]
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=14d"]
     ports:
       - "127.0.0.1:9090:9090"
     volumes:
@@ -79,6 +79,7 @@ services:
     ports:
       - "127.0.0.1:3100:3100"
     volumes:
+      - loki-data:/loki
       - ./observability/loki/loki-config.yml:/etc/loki/loki-config.yml:ro
       - loki-data:/loki
 

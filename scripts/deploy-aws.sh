@@ -30,7 +30,7 @@ fi
 git -c safe.directory="$AWS_DEPLOY_PATH" -C "$AWS_DEPLOY_PATH" merge --ff-only "$IMAGE_TAG"
 
 compose() {
-  docker compose -f compose.yaml -f compose.prod.yaml -f compose.aws.yaml "$@"
+  docker compose --profile observability -f compose.yaml -f compose.prod.yaml -f compose.aws.yaml "$@"
 }
 
 previous_tag="$(awk -F= '$1 == "IMAGE_TAG" { print $2 }' .env | tail -n 1)"
@@ -40,7 +40,7 @@ previous_tag="${previous_tag%\"}"
 aws ecr get-login-password --region "$AWS_REGION" |
   docker login --username AWS --password-stdin "$ECR_REGISTRY"
 compose config --quiet
-compose pull web weather-service nhl-service
+compose pull db web weather-service nhl-service prometheus loki grafana otel-collector
 
 wait_for_health() {
   for _ in $(seq 1 24); do
