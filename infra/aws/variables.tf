@@ -16,6 +16,18 @@ variable "github_repository" {
   default     = "Jean-ChristopheRobertson/personal-dashboard"
 }
 
+variable "github_repository_owner_id" {
+  description = "Immutable GitHub owner ID used in the Actions OIDC subject."
+  type        = string
+  default     = "35150425"
+}
+
+variable "github_repository_id" {
+  description = "Immutable GitHub repository ID used in the Actions OIDC subject."
+  type        = string
+  default     = "1463133588"
+}
+
 variable "instance_type" {
   description = "EC2 instance type. t3.medium provides 2 vCPUs and 4 GiB RAM."
   type        = string
