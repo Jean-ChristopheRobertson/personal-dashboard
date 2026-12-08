@@ -1,6 +1,6 @@
 # Personal Dashboard
 
-Local-first personal dashboard and software-learning project. The app includes a React + Vite + TypeScript frontend, Go services named `weather-service` and `nhl-service`, a PostgreSQL-backed habit tracker, and an optional local observability profile (Prometheus, Loki, Grafana, and OpenTelemetry Collector).
+Local-first personal dashboard and software-learning project. The app includes a React + Vite + TypeScript frontend, Go services named `weather-service`, `nhl-service`, and `task-service`, PostgreSQL-backed habit and task trackers, and an optional local observability profile (Prometheus, Loki, Grafana, and OpenTelemetry Collector).
 
 > This is an early development scaffold, not an authenticated or production-ready application. Habit data is persisted locally in PostgreSQL; other dashboard content still includes synthetic preview data alongside live Ottawa weather. Do not enter real personal or financial information.
 
@@ -9,7 +9,7 @@ Local-first personal dashboard and software-learning project. The app includes a
 - Docker Desktop with the Linux container engine running
 - Git
 
-The web frontend and Go services run in containers, so Node.js and Go are not required on the host for the default Compose workflow. For direct frontend development, install Node.js 22 or newer and use `apps/web`. To run the weather service outside Docker, install Go 1.27 or newer and run commands from `services/weather-service`.
+The web frontend and Go services run in containers, so Node.js and Go are not required on the host for the default Compose workflow. For direct frontend development, install Node.js 22 or newer and use `apps/web`. To run a Go service outside Docker, install Go 1.27 or newer and run commands from its directory under `services`.
 
 ## Start the local stack
 
@@ -28,26 +28,33 @@ Open:
 
 - Dashboard: http://localhost:5173
 - Habit API: http://localhost:8080/api/v1/habits (requires `from` and `to` dates in `YYYY-MM-DD` format)
+- Task API: http://localhost:8082/api/v1/tasks
+- Task category API: http://localhost:8082/api/v1/task-categories
 - Weather service health: http://localhost:8080/healthz
 - Weather service sample summary: http://localhost:8080/api/v1/summary
 - Current Ottawa weather: http://localhost:8080/api/v1/weather
 - NHL scores service: http://localhost:8081/api/v1/scores
+- Task service health: http://localhost:8082/healthz
 
-This sends the containerized Go services' structured logs to the local OpenTelemetry Collector; without the environment variable, they still write JSON logs to their container output. Then open Grafana at http://localhost:3000 (default local-only credentials: `admin` / `local-only-change-me`) and open the **Service traffic, SLOs & logs** dashboard. Prometheus is available at http://localhost:9090. It scrapes both Go services and retains seven days of metrics.
+This sends the containerized Go services' structured logs to the local OpenTelemetry Collector; without the environment variable, they still write JSON logs to their container output. Then open Grafana at http://localhost:3000 (default local-only credentials: `admin` / `local-only-change-me`) and open the **Service traffic, SLOs & logs** dashboard. Prometheus is available at http://localhost:9090. It scrapes all three Go services and retains seven days of metrics.
+
+The dashboard's Grafana link opens **Service traffic, SLOs & logs** using the local Grafana instance for the development or LAN stack, and the `/grafana/` route on AWS. The observability profile must be running; local Grafana is loopback-only, so the link is accessible on the host PC but not from other LAN devices.
 
 The habit tracker lets you create, edit, prioritize, and delete habits, set a target of 1–7 completions per week, and record a daily check-in. It shows progress toward the current weekly target and a four-week completion history. The weekly activity panel summarizes daily check-ins, goals met, and per-habit progress, with navigation across up to 13 weeks. Habits and completion records are stored in PostgreSQL.
 
-The database initialization scripts run automatically when Compose creates a new database volume. If you already have a local database volume from before the habits migration, apply it once without deleting your data:
+The task tracker lets you add, edit, and delete tasks, set due dates, assign editable categories, and choose low/medium/high importance. Importance colors are green, amber, and red, respectively. Tasks can repeat daily, weekly, or monthly; completing a recurring task advances its due date to the next occurrence. A series continues until its repeat setting is changed to **Never**. Deleting a category leaves its tasks intact and clears their category. Tasks and categories are stored in PostgreSQL.
 
-```powershell
-docker compose exec -T db psql -U dashboard -d dashboard -f /docker-entrypoint-initdb.d/002_habits.sql
-```
+### Database migrations
 
-If you changed the local database name or user in `.env`, use those values in the command.
+Compose runs the `migrate` job after PostgreSQL is healthy and waits for it to succeed before starting the database-backed services. The job runs SQL files in `db/migrations` in filename order, records them in `schema_migrations`, and checks their SHA-256 checksums on subsequent starts. A PostgreSQL advisory lock prevents concurrent runners, and each migration and its ledger entry are committed in one transaction. A failure stops startup; inspect it with `docker compose logs migrate`. Rebuild the task-service image when adding migrations.
+
+Existing databases without a migration ledger are adopted automatically: the runner replays migrations 001–004, which use `IF NOT EXISTS`, then records them. This preserves existing rows but cannot prove an existing schema matches the SQL. Before the first production deployment with this runner, back up the database and verify any manually modified schema against those files. Do not delete the database volume.
+
+For future changes, add a new, uniquely numbered `NNN_description.sql` file; never edit or remove an applied migration. Use SQL that can run inside a transaction, without `BEGIN`/`COMMIT` or commands such as `CREATE INDEX CONCURRENTLY`. Keep schema changes backward-compatible with the previous release: application rollback does not roll back migrations. If a migration fails, correct the unapplied file and rebuild; if an applied file fails its checksum check, restore its original contents and add a new migration rather than editing the ledger.
 
 The dashboard reports traffic, 5xx error rate, p95 latency, and two provisional rolling 7-day SLOs: at least 99% of user-facing requests return a non-5xx response, and at least 95% of successful requests complete under one second. `/healthz` and `/metrics` are excluded; 4xx responses count as non-5xx successes. These are learning targets, not production promises. Newly started storage needs to collect a full seven days before the SLO window is complete.
 
-The **Application logs** panel has service and severity filters. In Grafana Explore, useful LogQL examples include `{service_name="weather-service"}` and `{service_name="nhl-service"} | severity_text="ERROR"`. The generated request ID is included in each user-facing request log and in the `X-Request-ID` response header.
+The **Application logs** panel has service and severity filters. In Grafana Explore, useful LogQL examples include `{service_name="weather-service"}`, `{service_name="nhl-service"} | severity_text="ERROR"`, and `{service_name="task-service"}`. The generated request ID is included in each user-facing request log and in the `X-Request-ID` response header.
 
 If running a Go service directly on the host while the observability profile is active, point its exporter to the host-published Collector instead:
 
@@ -55,7 +62,7 @@ If running a Go service directly on the host while the observability profile is 
 $env:OTEL_EXPORTER_OTLP_ENDPOINT = "http://localhost:4318"
 ```
 
-In another terminal, run `go run ./cmd/weather-service` from `services\weather-service` or `go run ./cmd/nhl-service` from `services\nhl-service`.
+In another terminal, run `go run ./cmd/weather-service` from `services\weather-service`, `go run ./cmd/nhl-service` from `services\nhl-service`, or `go run ./cmd/task-service` from `services\task-service`.
 
 Stop containers with `Ctrl+C`, or run `docker compose down`. To also delete local database and observability volumes, run `docker compose down --volumes`; this permanently deletes that local state.
 
@@ -63,7 +70,7 @@ The development web port (5173) is published on all interfaces so other devices 
 
 ## Run the LAN production-like stack
 
-The production overlay builds the frontend as static assets and serves it through Caddy, which proxies API requests to the Go services. It publishes only the web entry point on port 8088; the database and service ports remain loopback-only. Run it from the repository root using the same Compose project so it reuses the existing PostgreSQL volume and habits:
+The production overlay builds the frontend as static assets and serves it through Caddy, which proxies API requests to the Go services. It publishes only the web entry point on port 8088; the database and service ports remain loopback-only. Run it from the repository root using the same Compose project so it reuses the existing PostgreSQL volume and tracker data:
 
 ```powershell
 $env:OTEL_EXPORTER_OTLP_ENDPOINT = "http://otel-collector:4318"
@@ -110,11 +117,11 @@ Deploy that first SHA manually to verify the production path before enabling aut
 ```bash
 ECR_REGISTRY="$(aws sts get-caller-identity --query Account --output text).dkr.ecr.ca-central-1.amazonaws.com"
 aws ecr get-login-password --region ca-central-1 | sudo docker login --username AWS --password-stdin "$ECR_REGISTRY"
-sudo docker compose --profile observability -f compose.yaml -f compose.prod.yaml -f compose.aws.yaml pull db web weather-service nhl-service prometheus loki grafana otel-collector
+sudo docker compose --profile observability -f compose.yaml -f compose.prod.yaml -f compose.aws.yaml pull db web weather-service nhl-service task-service prometheus loki grafana otel-collector
 sudo docker compose --profile observability -f compose.yaml -f compose.prod.yaml -f compose.aws.yaml up -d --no-build --pull never
 ```
 
-After a successful first deploy, set `ENABLE_PRODUCTION_DEPLOY=true` in GitHub repository variables. Subsequent successful pushes to `main` deploy through SSM: the instance fast-forwards its public repository checkout to that commit, pulls the application and observability images, restarts Compose without rebuilding, checks both API health endpoints and validates Caddy, then records the deployed SHA in `.env`. If checks fail and a prior SHA is recorded, the script attempts to restore that image version. The first deployment has no ECR-based rollback target, so verify it manually. The browser will prompt for the configured dashboard credentials at `https://jean-christophe-robertson.duckdns.org`; `/grafana/` additionally requires the Grafana admin login. Port 80 is used only for certificate issuance and HTTPS redirection; do not expose port 8088. If the EC2 public IP changes after a stop/start, update the DuckDNS record. ECR image storage has a separate AWS charge; the lifecycle policy limits retained images. To remove the AWS resources, review `terraform plan -destroy` and run `terraform destroy`; this also deletes the EC2 root disk and all database and observability data on it, so export and verify backups first. ECR repositories must be emptied before Terraform can destroy them.
+After a successful first deploy, set `ENABLE_PRODUCTION_DEPLOY=true` in GitHub repository variables. Subsequent successful pushes to `main` deploy through SSM: the instance fast-forwards its public repository checkout to that commit, pulls the application and observability images, starts PostgreSQL, runs migrations, then restarts Compose without rebuilding, checks all three API health endpoints and validates Caddy, and records the deployed SHA in `.env`. A migration failure stops the deployment before application rollout. If later checks fail and a prior SHA is recorded, the script attempts to restore that image version without rerunning older migrations; database changes remain in place. The first deployment has no ECR-based rollback target, so verify it manually. The browser will prompt for the configured dashboard credentials at `https://jean-christophe-robertson.duckdns.org`; `/grafana/` additionally requires the Grafana admin login. Port 80 is used only for certificate issuance and HTTPS redirection; do not expose port 8088. If the EC2 public IP changes after a stop/start, update the DuckDNS record. ECR image storage has a separate AWS charge; the lifecycle policy limits retained images. To remove the AWS resources, review `terraform plan -destroy` and run `terraform destroy`; this also deletes the EC2 root disk and all database and observability data on it, so export and verify backups first. ECR repositories must be emptied before Terraform can destroy them.
 
 ## Run frontend directly (optional)
 
@@ -131,7 +138,7 @@ Set-Location services\weather-service
 go test ./...
 ```
 
-To run the API directly, first start PostgreSQL with `docker compose up -d db`, then set the local connection string and start the API:
+To run the API directly, first start PostgreSQL and apply migrations with `docker compose up -d db` and `docker compose run --build --rm migrate`, then set the local connection string and start the API:
 
 ```powershell
 $env:DATABASE_URL = "postgres://dashboard:local-only-change-me@localhost:5432/dashboard?sslmode=disable"
@@ -148,7 +155,17 @@ go run ./cmd/nhl-service
 
 The NHL service listens on http://localhost:8081. The dashboard reads both services through Vite's `/api` and `/nhl-api` proxies. The NHL service returns today's games or, on an off-day, the next scheduled game day; the dashboard refreshes scores every minute.
 
-Try `http://localhost:8080/healthz`, `http://localhost:8080/api/v1/summary`, `http://localhost:8080/api/v1/weather`, `http://localhost:8081/healthz`, `http://localhost:8081/api/v1/scores`, and `http://localhost:8080/metrics`.
+Run the task service checks and server from another terminal:
+
+```powershell
+Set-Location services\task-service
+go test ./...
+go run ./cmd/task-service
+```
+
+The task service listens on http://localhost:8082; its API is available at `/api/v1/tasks` and `/api/v1/task-categories`. Recurring tasks advance through `POST /api/v1/tasks/{id}/complete`. The dashboard proxies it under `/tasks-api`.
+
+Try `http://localhost:8080/healthz`, `http://localhost:8080/api/v1/summary`, `http://localhost:8080/api/v1/weather`, `http://localhost:8081/healthz`, `http://localhost:8081/api/v1/scores`, `http://localhost:8082/healthz`, `http://localhost:8082/api/v1/tasks`, `http://localhost:8082/api/v1/task-categories`, and `http://localhost:8082/metrics`.
 
 The weather endpoint fetches current conditions for Ottawa, Ontario from [Open-Meteo](https://open-meteo.com/) and returns metric units. It needs no API key. The dashboard reads it through Vite's `/api` proxy and refreshes every 10 minutes. When running the frontend directly, keep `weather-service` running too so the proxy can reach `localhost:8080`.
 
@@ -157,8 +174,9 @@ The weather endpoint fetches current conditions for Ottawa, Ontario from [Open-M
 - `apps/web` — React + Vite + TypeScript dashboard with a habit tracker and other preview sections
 - `services/weather-service` — Go HTTP API with PostgreSQL-backed habit management and completion history, health, summary, current Ottawa weather, request metrics, and structured logs
 - `services/nhl-service` — separate Go service for NHL schedules and scores
+- `services/task-service` — PostgreSQL-backed task/category CRUD API with due dates, importance colors, and recurring series
 - `services/shared/telemetry` — shared Go HTTP metrics, request logging, and optional OTLP log export
-- `db/migrations` — PostgreSQL schema for habits and dated completion records
+- `db/migrations` — PostgreSQL schemas for habits, dated completion records, tasks, and task categories
 - `observability` — local Prometheus SLI/SLO rules, Loki, Grafana traffic/log dashboard, and OTLP collector config
 - `compose.yaml` — core services plus an optional `observability` profile
 - `.github/workflows/ci.yml` — frontend build/typecheck and Go test/vet checks
@@ -167,7 +185,7 @@ The weather endpoint fetches current conditions for Ottawa, Ontario from [Open-M
 ## Next implementation slices
 
 1. Replace remaining static preview content with accessible UI components and real data.
-2. Extend the PostgreSQL-backed API to tasks, learning, and other dashboard data.
+2. Extend the PostgreSQL-backed APIs to learning and other dashboard data.
 3. Add OpenAPI contract checks and database integration tests.
 4. Add alerting, dependency-health metrics, and integration freshness signals to observability.
 5. Add authentication and integrations only after the security and privacy requirements are designed.

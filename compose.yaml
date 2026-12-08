@@ -7,6 +7,7 @@ services:
     environment:
       VITE_WEATHER_SERVICE_PROXY_TARGET: http://weather-service:8080
       VITE_NHL_SERVICE_PROXY_TARGET: http://nhl-service:8081
+      VITE_TASK_SERVICE_PROXY_TARGET: http://task-service:8082
     ports:
       - "5173:5173"
     volumes:
@@ -16,6 +17,7 @@ services:
     depends_on:
       - weather-service
       - nhl-service
+      - task-service
 
   weather-service:
     build:
@@ -28,8 +30,8 @@ services:
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:
-      db:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
 
   nhl-service:
     build:
@@ -41,6 +43,33 @@ services:
     ports:
       - "127.0.0.1:8081:8081"
 
+  task-service:
+    image: personal-dashboard-task-service
+    build:
+      context: .
+      dockerfile: services/task-service/Dockerfile
+    environment:
+      PORT: "8082"
+      DATABASE_URL: postgres://${POSTGRES_USER:-dashboard}:${POSTGRES_PASSWORD:-local-only-change-me}@db:5432/${POSTGRES_DB:-dashboard}?sslmode=disable
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+    ports:
+      - "127.0.0.1:8082:8082"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  migrate:
+    image: personal-dashboard-task-service
+    build:
+      context: .
+      dockerfile: services/task-service/Dockerfile
+    entrypoint: ["/migrate"]
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-dashboard}:${POSTGRES_PASSWORD:-local-only-change-me}@db:5432/${POSTGRES_DB:-dashboard}?sslmode=disable
+    depends_on:
+      db:
+        condition: service_healthy
+
   db:
     image: postgres:17-alpine
     environment:
@@ -51,7 +80,6 @@ services:
       - "127.0.0.1:5432:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
-      - ./db/migrations:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
@@ -71,6 +99,7 @@ services:
     depends_on:
       - weather-service
       - nhl-service
+      - task-service
 
   loki:
     image: grafana/loki:3.5.0

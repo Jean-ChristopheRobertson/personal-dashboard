@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import HabitTracker, { HabitWeeklySummary, type Habit, type HabitLoadStatus, type HabitSummary } from './HabitTracker'
+import TaskTracker from './TaskTracker'
 
 type WeatherData = {
   location: string
@@ -126,6 +127,7 @@ function App() {
   const [scoreboard, setScoreboard] = useState<Scoreboard | null>(null)
   const [scoresError, setScoresError] = useState(false)
   const [habitSummary, setHabitSummary] = useState<HabitSummary | null>(null)
+  const [taskCount, setTaskCount] = useState(0)
   const [habitData, setHabitData] = useState<{ habits: Habit[] | null; status: HabitLoadStatus }>({
     habits: null,
     status: 'loading',
@@ -205,6 +207,9 @@ function App() {
       : habitSummary?.count
         ? `${habitSummary.completed} of ${habitSummary.goal} weekly completions`
         : 'Add a habit below to start tracking'
+  const grafanaUrl = ['5173', '8088'].includes(window.location.port)
+    ? `http://${window.location.hostname}:3000/d/dashboard-service-observability`
+    : '/grafana/d/dashboard-service-observability'
 
   return (
     <main className="shell">
@@ -218,18 +223,14 @@ function App() {
           <a className="nav-item active" href="#overview"><span>◫</span> Overview</a>
           <a className="nav-item" href="#tasks"><span>☷</span> Tasks & habits</a>
           <a className="nav-item" href="#learning"><span>⌘</span> Weekly activity</a>
+          <a className="nav-item" href="#nhl"><span>◉</span> NHL scores</a>
         </nav>
-        <div className="sidebar-bottom">
-          <div className="avatar">JC</div>
-          <div><strong>Jean</strong><small>Personal space</small></div>
-          <span className="more">···</span>
-        </div>
       </aside>
 
       <section className="content" id="overview">
         <header className="topbar">
           <div className="breadcrumb">Workspace <span>/</span> Overview</div>
-          <div className="top-actions"><span className="sync"><i /> All systems operational</span><button className="icon-button" aria-label="Notifications">♧</button></div>
+          <a className="grafana-link" href={grafanaUrl} target="_blank" rel="noreferrer">Grafana ↗</a>
         </header>
 
         <div className="page">
@@ -242,7 +243,7 @@ function App() {
           </div>
 
           <section className="stats-grid" aria-label="Daily summary">
-            <article className="stat-card"><div className="stat-heading">TASKS COMPLETED <span className="stat-icon lavender">✓</span></div><div className="stat-value">4<span className="stat-total"> / 6</span></div><div className="progress"><span style={{ width: '66%' }} /></div><div className="stat-foot">Two more to reach your daily goal</div></article>
+            <article className="stat-card"><div className="stat-heading">TASKS TRACKED <span className="stat-icon lavender">☷</span></div><div className="stat-value">{taskCount}</div><div className="stat-foot">Tasks in your list</div></article>
             <article className="stat-card"><div className="stat-heading">HABIT COMPLETION <span className="stat-icon peach">✳</span></div><div className="stat-value">{habitPercent === null ? '—' : `${habitPercent}%`}</div><div className="stat-foot">{habitStatusText}</div></article>
             <article className="stat-card weather-card" aria-label="Current Ottawa weather">
               <div className="stat-heading">WEATHER · {weather?.location.toUpperCase() ?? 'OTTAWA, ONTARIO'} <span className="weather-icon" aria-hidden="true">{weather ? weatherIcon(weather.weatherCode, weather.isDay) : '…'}</span></div>
@@ -256,6 +257,8 @@ function App() {
             </article>
           </section>
 
+          <TaskTracker onTaskCountChange={setTaskCount} />
+
           <section className="lower-grid">
             <HabitTracker
               onSummaryChange={setHabitSummary}
@@ -264,7 +267,7 @@ function App() {
             <HabitWeeklySummary habits={habitData.habits} status={habitData.status} />
           </section>
 
-          <section className="panel nhl-panel" aria-label="NHL scores">
+          <section className="panel nhl-panel" id="nhl" aria-label="NHL scores">
             <div className="panel-header">
               <div><div className="eyebrow">AROUND THE LEAGUE</div><h2>NHL scores</h2></div>
               <span className="nhl-date">{scoreboard ? `${scoreboard.isUpcoming ? 'Next games · ' : ''}${formatScoreboardDate(scoreboard.date)}` : 'Loading'}</span>
@@ -293,7 +296,6 @@ function App() {
             </div>
           </section>
 
-          <footer className="page-footer"><span>PERSONAL DASHBOARD <b>·</b> DEVELOPMENT PREVIEW</span><span>Last updated just now</span></footer>
         </div>
       </section>
     </main>

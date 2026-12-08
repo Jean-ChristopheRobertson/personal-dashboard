@@ -40,12 +40,15 @@ previous_tag="${previous_tag%\"}"
 aws ecr get-login-password --region "$AWS_REGION" |
   docker login --username AWS --password-stdin "$ECR_REGISTRY"
 compose config --quiet
-compose pull db web weather-service nhl-service prometheus loki grafana otel-collector
+compose pull db web weather-service nhl-service task-service prometheus loki grafana otel-collector
+compose up -d --wait db
+compose run --rm --no-deps migrate
 
 wait_for_health() {
   for _ in $(seq 1 24); do
     if curl --fail --silent --max-time 3 http://127.0.0.1:8080/healthz >/dev/null &&
       curl --fail --silent --max-time 3 http://127.0.0.1:8081/healthz >/dev/null &&
+      curl --fail --silent --max-time 3 http://127.0.0.1:8082/healthz >/dev/null &&
       compose exec -T web caddy validate --config /etc/caddy/Caddyfile.aws --adapter caddyfile >/dev/null 2>&1; then
       return 0
     fi
@@ -83,8 +86,9 @@ rollback() {
   if [[ "$previous_tag" =~ ^[0-9a-f]{40}$ ]]; then
     echo "Deployment health check failed; restoring ${previous_tag}." >&2
     export IMAGE_TAG="$previous_tag"
-    if compose pull web weather-service nhl-service &&
-      compose up -d --no-build --pull never &&
+    if compose pull web weather-service nhl-service task-service &&
+      compose up -d --no-build --pull never --no-deps web weather-service nhl-service task-service &&
+      compose up -d --no-build --pull never --no-deps prometheus loki grafana otel-collector &&
       wait_for_health; then
       echo "Rollback to ${previous_tag} succeeded." >&2
     else

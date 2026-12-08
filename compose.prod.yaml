@@ -14,5 +14,8 @@ services:
   nhl-service:
     restart: unless-stopped
 
+  task-service:
+    restart: unless-stopped
+
   db:
     restart: unless-stopped

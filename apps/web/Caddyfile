@@ -5,6 +5,10 @@
 		reverse_proxy nhl-service:8081
 	}
 
+	handle_path /tasks-api/* {
+		reverse_proxy task-service:8082
+	}
+
 	handle /api/* {
 		reverse_proxy weather-service:8080
 	}

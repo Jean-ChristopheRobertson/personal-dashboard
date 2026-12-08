@@ -26,6 +26,16 @@ services:
     environment:
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
 
+  task-service:
+    build: !reset null
+    image: ${ECR_REGISTRY:?Set ECR_REGISTRY in .env}/${ECR_REPOSITORY_PREFIX:?Set ECR_REPOSITORY_PREFIX in .env}/task-service:${IMAGE_TAG:?Set IMAGE_TAG in .env}
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+
+  migrate:
+    build: !reset null
+    image: ${ECR_REGISTRY:?Set ECR_REGISTRY in .env}/${ECR_REPOSITORY_PREFIX:?Set ECR_REPOSITORY_PREFIX in .env}/task-service:${IMAGE_TAG:?Set IMAGE_TAG in .env}
+
   grafana:
     environment:
       GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:?Set GRAFANA_ADMIN_USER in .env}

@@ -18,6 +18,11 @@ export default defineConfig(({ mode }) => {
           changeOrigin: true,
           rewrite: (path) => path.replace(/^\/nhl-api/, ''),
         },
+        '/tasks-api': {
+          target: env.VITE_TASK_SERVICE_PROXY_TARGET || 'http://localhost:8082',
+          changeOrigin: true,
+          rewrite: (path) => path.replace(/^\/tasks-api/, ''),
+        },
       },
     },
   }
