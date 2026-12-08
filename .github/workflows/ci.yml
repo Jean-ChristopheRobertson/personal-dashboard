@@ -60,6 +60,39 @@ jobs:
       - run: go test ./...
       - run: go vet ./...
 
+  task-service:
+    name: Task service checks
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: dashboard
+          POSTGRES_PASSWORD: test-only
+          POSTGRES_DB: dashboard
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U dashboard -d dashboard"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      MIGRATION_TEST_DATABASE_URL: postgres://dashboard:test-only@localhost:5432/dashboard?sslmode=disable
+    defaults:
+      run:
+        working-directory: services/task-service
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.x'
+          cache-dependency-path: |
+            services/task-service/go.sum
+            services/shared/telemetry/go.sum
+      - run: go test ./...
+      - run: go vet ./...
+
   container-images:
     name: Production container builds
     runs-on: ubuntu-latest
@@ -74,6 +107,8 @@ jobs:
         run: docker build --file services/weather-service/Dockerfile --tag personal-dashboard-weather-service:ci .
       - name: Build NHL service image
         run: docker build --file services/nhl-service/Dockerfile --tag personal-dashboard-nhl-service:ci .
+      - name: Build task service image
+        run: docker build --file services/task-service/Dockerfile --tag personal-dashboard-task-service:ci .
       - name: Configure AWS credentials
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: aws-actions/configure-aws-credentials@v4
@@ -94,7 +129,7 @@ jobs:
           set -euo pipefail
           test -n "$ECR_REPOSITORY_PREFIX"
 
-          for image in web weather-service nhl-service; do
+          for image in web weather-service nhl-service task-service; do
             repository="${ECR_REPOSITORY_PREFIX}/${image}"
             if aws ecr describe-images \
               --repository-name "$repository" \
@@ -114,6 +149,7 @@ jobs:
       - frontend
       - weather-service
       - nhl-service
+      - task-service
       - container-images
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ENABLE_PRODUCTION_DEPLOY == 'true'
     runs-on: ubuntu-latest

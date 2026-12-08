@@ -152,6 +152,165 @@ paths:
           description: Invalid date
         '404':
           description: Habit not found
+  /api/v1/tasks:
+    servers:
+      - url: http://localhost:8082
+    get:
+      operationId: listTasks
+      summary: List tasks ordered by due date and importance
+      responses:
+        '200':
+          description: Tasks with category names and importance colors
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Task'
+    post:
+      operationId: createTask
+      summary: Create a task
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskInput'
+      responses:
+        '201':
+          description: Task created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '400':
+          description: Invalid task or category reference
+  /api/v1/tasks/{id}:
+    servers:
+      - url: http://localhost:8082
+    put:
+      operationId: updateTask
+      summary: Replace a task's editable fields
+      parameters:
+        - $ref: '#/components/parameters/TaskId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskInput'
+      responses:
+        '200':
+          description: Task updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '400':
+          description: Invalid task or category reference
+        '404':
+          description: Task not found
+  /api/v1/tasks/{id}/complete:
+    servers:
+      - url: http://localhost:8082
+    post:
+      operationId: completeRecurringTask
+      summary: Complete a recurring occurrence and advance its due date
+      parameters:
+        - $ref: '#/components/parameters/TaskId'
+      responses:
+        '200':
+          description: Task with its next due date
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '400':
+          description: Task is not configured to repeat
+        '404':
+          description: Task not found
+    delete:
+      operationId: deleteTask
+      summary: Delete a task
+      parameters:
+        - $ref: '#/components/parameters/TaskId'
+      responses:
+        '204':
+          description: Task deleted
+        '404':
+          description: Task not found
+  /api/v1/task-categories:
+    servers:
+      - url: http://localhost:8082
+    get:
+      operationId: listTaskCategories
+      summary: List task categories
+      responses:
+        '200':
+          description: Task categories
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TaskCategory'
+    post:
+      operationId: createTaskCategory
+      summary: Create a task category
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskCategoryInput'
+      responses:
+        '201':
+          description: Task category created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskCategory'
+        '400':
+          description: Invalid category
+        '409':
+          description: A category with that name already exists
+  /api/v1/task-categories/{id}:
+    servers:
+      - url: http://localhost:8082
+    put:
+      operationId: updateTaskCategory
+      summary: Rename a task category
+      parameters:
+        - $ref: '#/components/parameters/TaskCategoryId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskCategoryInput'
+      responses:
+        '200':
+          description: Task category updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskCategory'
+        '400':
+          description: Invalid category
+        '404':
+          description: Task category not found
+        '409':
+          description: A category with that name already exists
+    delete:
+      operationId: deleteTaskCategory
+      summary: Delete a category and clear it from its tasks
+      parameters:
+        - $ref: '#/components/parameters/TaskCategoryId'
+      responses:
+        '204':
+          description: Task category deleted
+        '404':
+          description: Task category not found
   /api/v1/weather:
     get:
       operationId: getCurrentWeather
@@ -271,6 +430,20 @@ components:
       schema:
         type: string
         format: uuid
+    TaskId:
+      in: path
+      name: id
+      required: true
+      schema:
+        type: string
+        format: uuid
+    TaskCategoryId:
+      in: path
+      name: id
+      required: true
+      schema:
+        type: string
+        format: uuid
   schemas:
     HabitInput:
       type: object
@@ -311,6 +484,85 @@ components:
               items:
                 type: string
                 format: date
+    TaskInput:
+      type: object
+      additionalProperties: false
+      required: [title, importance]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 1000
+        dueDate:
+          type: [string, 'null']
+          format: date
+        importance:
+          type: string
+          enum: [low, medium, high]
+        recurrence:
+          type: [string, 'null']
+          enum: [daily, weekly, monthly, null]
+          description: When completing a recurring task, advances its due date by this cadence.
+        categoryId:
+          type: [string, 'null']
+          format: uuid
+    Task:
+      allOf:
+        - $ref: '#/components/schemas/TaskInput'
+        - type: object
+          required: [id, description, dueDate, importanceColor, recurrence, categoryId, categoryName, createdAt, updatedAt]
+          properties:
+            id:
+              type: string
+              format: uuid
+            dueDate:
+              type: [string, 'null']
+              format: date
+            categoryId:
+              type: [string, 'null']
+              format: uuid
+            recurrence:
+              type: [string, 'null']
+              enum: [daily, weekly, monthly, null]
+            categoryName:
+              type: [string, 'null']
+            importanceColor:
+              type: string
+              enum: ['#22c55e', '#f59e0b', '#ef4444']
+              description: Color associated with low, medium, and high importance.
+            createdAt:
+              type: string
+              format: date-time
+            updatedAt:
+              type: string
+              format: date-time
+    TaskCategoryInput:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 50
+    TaskCategory:
+      allOf:
+        - $ref: '#/components/schemas/TaskCategoryInput'
+        - type: object
+          required: [id, createdAt, updatedAt]
+          properties:
+            id:
+              type: string
+              format: uuid
+            createdAt:
+              type: string
+              format: date-time
+            updatedAt:
+              type: string
+              format: date-time
     ScoreTeam:
       type: object
       required: [name, abbreviation]
