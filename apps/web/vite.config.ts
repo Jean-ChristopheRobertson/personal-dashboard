@@ -23,7 +23,13 @@ export default defineConfig(({ mode }) => {
           changeOrigin: true,
           rewrite: (path) => path.replace(/^\/tasks-api/, ''),
         },
+        '/library-api': {
+          target: env.VITE_LIBRARY_SERVICE_PROXY_TARGET || 'http://localhost:8083',
+          changeOrigin: true,
+          rewrite: (path) => path.replace(/^\/library-api/, ''),
+        },
       },
     },
   }
 })
+

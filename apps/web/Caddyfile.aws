@@ -21,6 +21,10 @@
 		reverse_proxy task-service:8082
 	}
 
+	handle_path /library-api/* {
+		reverse_proxy library-service:8083
+	}
+
 	handle /api/* {
 		reverse_proxy weather-service:8080
 	}
