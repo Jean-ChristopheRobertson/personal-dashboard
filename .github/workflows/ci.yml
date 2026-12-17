@@ -157,7 +157,7 @@ jobs:
           docker run -d --name library-ci-db --network library-ci --network-alias db \
             -e POSTGRES_USER=dashboard -e POSTGRES_PASSWORD=test-only -e POSTGRES_DB=dashboard postgres:17-alpine
           for attempt in $(seq 1 30); do
-            if docker exec library-ci-db pg_isready -U dashboard -d dashboard >/dev/null 2>&1; then break; fi
+            if docker exec library-ci-db pg_isready -h 127.0.0.1 -U dashboard -d dashboard >/dev/null 2>&1; then break; fi
             if [ "$attempt" -eq 30 ]; then echo "PostgreSQL did not become ready" >&2; exit 1; fi
             sleep 1
           done
