@@ -40,7 +40,7 @@ previous_tag="${previous_tag%\"}"
 aws ecr get-login-password --region "$AWS_REGION" |
   docker login --username AWS --password-stdin "$ECR_REGISTRY"
 compose config --quiet
-compose pull db web weather-service nhl-service task-service prometheus loki grafana otel-collector
+compose pull db web weather-service nhl-service task-service library-service prometheus loki grafana otel-collector
 compose up -d --wait db
 compose run --rm --no-deps migrate
 
@@ -49,6 +49,7 @@ wait_for_health() {
     if curl --fail --silent --max-time 3 http://127.0.0.1:8080/healthz >/dev/null &&
       curl --fail --silent --max-time 3 http://127.0.0.1:8081/healthz >/dev/null &&
       curl --fail --silent --max-time 3 http://127.0.0.1:8082/healthz >/dev/null &&
+      curl --fail --silent --max-time 3 http://127.0.0.1:8083/api/v1/reading-items/stats/summary >/dev/null &&
       compose exec -T web caddy validate --config /etc/caddy/Caddyfile.aws --adapter caddyfile >/dev/null 2>&1; then
       return 0
     fi
@@ -88,9 +89,17 @@ rollback() {
     export IMAGE_TAG="$previous_tag"
     if compose pull web weather-service nhl-service task-service &&
       compose up -d --no-build --pull never --no-deps web weather-service nhl-service task-service &&
-      compose up -d --no-build --pull never --no-deps prometheus loki grafana otel-collector &&
-      wait_for_health; then
-      echo "Rollback to ${previous_tag} succeeded." >&2
+      compose up -d --no-build --pull never --no-deps prometheus loki grafana otel-collector; then
+      if ! compose pull library-service ||
+        ! compose up -d --no-build --pull never --no-deps library-service; then
+        echo "Previous Library image unavailable or failed to start; rollback is incomplete and requires manual recovery." >&2
+        return 1
+      fi
+      if wait_for_health; then
+        echo "Rollback to ${previous_tag} succeeded." >&2
+      else
+        echo "Rollback to ${previous_tag} failed health checks; manual recovery is required." >&2
+      fi
     else
       echo "Rollback to ${previous_tag} failed; manual recovery is required." >&2
     fi
@@ -100,6 +109,11 @@ rollback() {
 }
 
 if ! compose up -d --no-build --pull never; then
+  rollback
+  exit 1
+fi
+
+if ! compose up -d --no-build --pull never --no-deps --force-recreate prometheus; then
   rollback
   exit 1
 fi

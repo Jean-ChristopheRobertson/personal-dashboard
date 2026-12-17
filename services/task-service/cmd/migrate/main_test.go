@@ -72,6 +72,48 @@ func TestMigrationsPostgres(t *testing.T) {
 		t.Fatal("cannot allocate a test migration version")
 	}
 	testVersion := fmt.Sprintf("%03d", lastVersion+1)
+	t.Run("upgrade existing database to reading library", func(t *testing.T) {
+		db := testDatabase(t, databaseURL)
+		ctx := context.Background()
+		libraryIndex := -1
+		for i, item := range migrations {
+			if item.name == "005_reading_library.sql" {
+				libraryIndex = i
+				break
+			}
+		}
+		if libraryIndex < 0 {
+			t.Fatal("reading library migration not found")
+		}
+		if err := migrate(ctx, db, migrations[:libraryIndex]); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := db.ExecContext(ctx, `INSERT INTO task_categories (name) VALUES ('preserved')`); err != nil {
+			t.Fatal(err)
+		}
+		if err := migrate(ctx, db, migrations[:libraryIndex+1]); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := db.ExecContext(ctx, `INSERT INTO reading_categories (name) VALUES ('science')`); err != nil {
+			t.Fatal(err)
+		}
+		if err := migrate(ctx, db, migrations); err != nil {
+			t.Fatal(err)
+		}
+		var count int
+		if err := db.QueryRowContext(ctx, `SELECT count(*) FROM task_categories WHERE name = 'preserved'`).Scan(&count); err != nil || count != 1 {
+			t.Fatalf("existing data not preserved: count=%d, error=%v", count, err)
+		}
+		if _, err := db.ExecContext(ctx, `INSERT INTO reading_items (item_type, title, authors) VALUES ('book', 'Test book', 'Test author')`); err != nil {
+			t.Fatalf("cannot create reading item after upgrade: %v", err)
+		}
+		if err := db.QueryRowContext(ctx, `SELECT count(*) FROM reading_categories WHERE lower(name) = 'science'`).Scan(&count); err != nil || count != 1 {
+			t.Fatalf("existing reading category not preserved: count=%d, error=%v", count, err)
+		}
+		if err := db.QueryRowContext(ctx, `SELECT count(*) FROM reading_categories`).Scan(&count); err != nil || count != 8 {
+			t.Fatalf("default reading categories count=%d, error=%v", count, err)
+		}
+	})
 	for _, legacy := range []bool{false, true} {
 		t.Run(map[bool]string{false: "fresh", true: "existing schema"}[legacy], func(t *testing.T) {
 			db := testDatabase(t, databaseURL)

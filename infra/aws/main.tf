@@ -183,7 +183,8 @@ resource "aws_iam_role_policy" "ecr_pull" {
           aws_ecr_repository.web.arn,
           aws_ecr_repository.weather_service.arn,
           aws_ecr_repository.nhl_service.arn,
-          aws_ecr_repository.task_service.arn
+          aws_ecr_repository.task_service.arn,
+          aws_ecr_repository.library_service.arn
         ]
       }
     ]
@@ -243,7 +244,8 @@ resource "aws_iam_role_policy" "github_ecr_publish" {
           aws_ecr_repository.web.arn,
           aws_ecr_repository.weather_service.arn,
           aws_ecr_repository.nhl_service.arn,
-          aws_ecr_repository.task_service.arn
+          aws_ecr_repository.task_service.arn,
+          aws_ecr_repository.library_service.arn
         ]
       }
     ]
@@ -310,12 +312,22 @@ resource "aws_ecr_repository" "task_service" {
   }
 }
 
+resource "aws_ecr_repository" "library_service" {
+  name                 = "${var.project_name}/library-service"
+  image_tag_mutability = "IMMUTABLE"
+
+  image_scanning_configuration {
+    scan_on_push = true
+  }
+}
+
 resource "aws_ecr_lifecycle_policy" "dashboard" {
   for_each = {
     web             = aws_ecr_repository.web.name
     weather_service = aws_ecr_repository.weather_service.name
     nhl_service     = aws_ecr_repository.nhl_service.name
     task_service    = aws_ecr_repository.task_service.name
+    library_service = aws_ecr_repository.library_service.name
   }
 
   repository = each.value

@@ -17,5 +17,8 @@ services:
   task-service:
     restart: unless-stopped
 
+  library-service:
+    restart: unless-stopped
+
   db:
     restart: unless-stopped

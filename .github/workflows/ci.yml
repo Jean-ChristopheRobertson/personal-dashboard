@@ -24,6 +24,7 @@ jobs:
           cache-dependency-path: apps/web/package-lock.json
       - run: npm ci
       - run: npm run typecheck
+      - run: npm test
       - run: npm run build
 
   weather-service:
@@ -93,6 +94,39 @@ jobs:
       - run: go test ./...
       - run: go vet ./...
 
+  library-service:
+    name: Library service checks
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: dashboard
+          POSTGRES_PASSWORD: test-only
+          POSTGRES_DB: dashboard
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U dashboard -d dashboard"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      LIBRARY_TEST_DATABASE_URL: postgres://dashboard:test-only@localhost:5432/dashboard?sslmode=disable
+    defaults:
+      run:
+        working-directory: services/library-service
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.x'
+          cache-dependency-path: |
+            services/library-service/go.sum
+            services/shared/telemetry/go.sum
+      - run: go test ./...
+      - run: go vet ./...
+
   container-images:
     name: Production container builds
     runs-on: ubuntu-latest
@@ -109,6 +143,37 @@ jobs:
         run: docker build --file services/nhl-service/Dockerfile --tag personal-dashboard-nhl-service:ci .
       - name: Build task service image
         run: docker build --file services/task-service/Dockerfile --tag personal-dashboard-task-service:ci .
+      - name: Build library service image
+        run: docker build --file services/library-service/Dockerfile --tag personal-dashboard-library-service:ci .
+      - name: Smoke test Library production images
+        run: |
+          set -euo pipefail
+          cleanup() {
+            docker rm -f library-ci-web library-ci-service library-ci-db >/dev/null 2>&1 || true
+            docker network rm library-ci >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+          docker network create library-ci
+          docker run -d --name library-ci-db --network library-ci --network-alias db \
+            -e POSTGRES_USER=dashboard -e POSTGRES_PASSWORD=test-only -e POSTGRES_DB=dashboard postgres:17-alpine
+          for attempt in $(seq 1 30); do
+            if docker exec library-ci-db pg_isready -U dashboard -d dashboard >/dev/null 2>&1; then break; fi
+            if [ "$attempt" -eq 30 ]; then echo "PostgreSQL did not become ready" >&2; exit 1; fi
+            sleep 1
+          done
+          database_url='postgres://dashboard:test-only@db:5432/dashboard?sslmode=disable'
+          docker run --rm --network library-ci -e "DATABASE_URL=$database_url" \
+            --entrypoint /migrate personal-dashboard-task-service:ci
+          docker run -d --name library-ci-service --network library-ci --network-alias library-service \
+            -e "DATABASE_URL=$database_url" personal-dashboard-library-service:ci
+          docker run -d --name library-ci-web --network library-ci -p 127.0.0.1::80 personal-dashboard-web:ci
+          port="$(docker port library-ci-web 80 | sed 's/.*://')"
+          url="http://127.0.0.1:${port}/library-api/api/v1/reading-items"
+          curl --fail --silent --show-error --retry 20 --retry-connrefused --retry-delay 1 \
+            "${url}/stats/summary" | jq -e '.totalItems == 0'
+          curl --fail --silent --show-error -X POST -H 'Content-Type: application/json' \
+            --data '{"itemType":"book","title":"Smoke test","authors":"Test author","status":"want_to_read"}' \
+            "$url" | jq -e '.id != null and .title == "Smoke test"'
       - name: Configure AWS credentials
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: aws-actions/configure-aws-credentials@v4
@@ -129,7 +194,7 @@ jobs:
           set -euo pipefail
           test -n "$ECR_REPOSITORY_PREFIX"
 
-          for image in web weather-service nhl-service task-service; do
+          for image in web weather-service nhl-service task-service library-service; do
             repository="${ECR_REPOSITORY_PREFIX}/${image}"
             if aws ecr describe-images \
               --repository-name "$repository" \
@@ -150,6 +215,7 @@ jobs:
       - weather-service
       - nhl-service
       - task-service
+      - library-service
       - container-images
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ENABLE_PRODUCTION_DEPLOY == 'true'
     runs-on: ubuntu-latest

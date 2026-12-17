@@ -19,21 +19,24 @@
 @media(max-width:900px){.task-form{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .nhl-team-row.is-favorite{margin:0 -5px;padding:0 5px;border-radius:6px;background:#fff0f2;color:#741e2b}.nhl-team-row.is-favorite .nhl-team-abbr,.nhl-team-row.is-favorite>strong{color:#b31f32}.nhl-team-row.is-favorite .nhl-team-name{font-weight:700}.nhl-favorite-tag{flex-shrink:0;padding:3px 4px;border-radius:4px;background:#b31f32;color:#fff;font-size:6px;font-weight:700;letter-spacing:.25px;text-transform:uppercase}
 
-:root{color-scheme:dark;--surface:#1c1730;--surface-raised:#29203f;--border:#48345e;--text:#f6eeff;--muted:#c5b7d5;--accent:#ff9bdc;--accent-surface:#4a254b;color:var(--text);background:#100c1e}
-body{background:radial-gradient(ellipse at 85% 0%,#342050 0%,transparent 42%),#100c1e}
-.sidebar{background:#171127;border-color:var(--border)}
+:root{color-scheme:dark;--surface:#191a32;--surface-raised:#252540;--border:#3e4564;--text:#f6eeff;--muted:#c5b7d5;--accent:#ff9bdc;--accent-surface:#4a254b;color:var(--text);background:#100c1e}
+body{background:radial-gradient(ellipse at 10% 5%,#1b3459 0%,transparent 43%),radial-gradient(ellipse at 85% 0%,#342050 0%,transparent 42%),#100c1e}
+.sidebar{background:#151a2e;border-color:var(--border)}
 .brand,.welcome-row h1,.task-card-heading h3,.habit-title-toggle,.weekly-habit-stats strong{color:var(--text)}
 .brand-mark,.primary-button{background:#f682d1;color:#241027}
 .brand-mark{box-shadow:0 0 18px #f682d14d}
 .brand-dot,.welcome-row h1 span{color:#8cecf2}
-.side-label,.eyebrow,.stat-heading{color:#c6a9d2}
+.side-label,.eyebrow,.stat-heading{color:#a7c7ed}
 .nav-item{color:var(--muted)}
 .nav-item.active{color:#ffc1eb;background:var(--accent-surface)}
 .sidebar-bottom,.topbar{border-color:var(--border)}
 .sidebar-bottom small,.more,.breadcrumb,.sync,.subtitle,.stat-foot,.stat-total,.page-footer,.weather-temperature span,.weather-condition,.weather-details,.weather-foot,.nhl-date,.nhl-game-status,.nhl-empty,.nhl-attribution,.habit-empty,.habit-description,.habit-progress-heading,.habit-day,.habit-trend-title,.habit-trend-week small,.habit-trend-key,.week-navigation,.weekly-habit-stats span,.weekly-habit-stats small,.weekly-day-column,.weekly-day-column small:last-child,.weekly-habit-row>span small,.task-empty,.task-description,.task-meta,.category-manager-heading span,.category-empty{color:var(--muted)}
 .breadcrumb span,.page-footer b,.habit-title-toggle>i{color:#a893b8}
+.library-panel{margin-top:17px;min-height:0}.library-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:16px}.stat-mini{display:grid;gap:4px;padding:12px;border:1px solid #f0eff4;border-radius:8px;background:#faf9ff}.stat-mini-label{font-size:8px;font-weight:700;color:#a09eae;letter-spacing:.5px}.stat-mini strong{color:#39374d;font:700 16px Manrope,sans-serif}.library-error{margin:16px 0;padding:12px;border-radius:8px;background:#fdf0ed;color:#bd665b;font-size:10px}.library-success{margin:16px 0;padding:12px;border-radius:8px;background:#eff8f2;color:#4f9a70;font-size:10px}.library-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px;padding:16px;background:#faf9ff;border:1px solid #eeedf7;border-radius:9px}.form-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.form-row .form-field:nth-child(n){grid-column:span 1}.form-field{display:grid;gap:6px}.form-field label{color:#77768a;font-size:10px;font-weight:600}.form-field input,.form-field select,.form-field textarea{padding:8px 9px;border:1px solid #e8e6f0;border-radius:6px;background:#fff;color:#454358;font:inherit;font-size:11px}.form-field textarea{resize:vertical;min-height:60px}.form-field.full-width{grid-column:1/-1}.form-actions{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin-top:12px}.form-actions .primary-button{height:34px;font-size:10px}.form-actions .primary-button:disabled{opacity:.6;cursor:wait}.library-empty{margin:20px 0;color:#9997a8;font-size:11px}.library-items{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-top:16px}.library-card{padding:14px;border:1px solid #f0eff4;border-radius:9px;background:#fff}.library-card-header{display:flex;justify-content:space-between;align-items:start;gap:12px;margin-bottom:10px}.library-card-title{flex:1}.library-card-title h3{margin:0 0 6px;color:#39374d;font:700 13px Manrope,sans-serif}.library-card-title .badge{display:inline-block}.library-card-actions{display:flex;gap:8px;flex-shrink:0}.library-card-actions .text-button{font-size:9px;padding:0}.library-card-meta{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:9px;color:#9997a8}.library-type{padding:3px 7px;background:#f3f1fb;border-radius:6px;color:#7772a5;font-weight:600;font-size:8px}.library-authors{flex:1;overflow-wrap:anywhere}.library-card-description{margin:8px 0;color:#9997a8;font-size:10px;overflow-wrap:anywhere;line-height:1.4}.library-rating{margin:8px 0;color:#f0ab67;font-weight:600;font-size:11px}.library-categories,.library-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.library-tag{padding:3px 7px;border-radius:6px;font-size:8px;font-weight:600}.category-tag{background:#f3f1fb;color:#7772a5}.tag-tag{background:#e8f5e9;color:#558b7a}.badge{padding:4px 7px;border-radius:6px;font-size:8px;font-weight:700;white-space:nowrap}.badge-blue{background:#e3f2fd;color:#1976d2}.badge-orange{background:#fff3e0;color:#f57c00}.badge-green{background:#e8f5e9;color:#388e3c}.badge-red{background:#ffebee;color:#d32f2f}.badge-gray{background:#f5f5f5;color:#757575}.library-manage-section{margin-top:24px;padding-top:20px;border-top:1px solid #f1f0f5}.manage-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}.manage-panel{padding:14px;border:1px solid #eeedf7;border-radius:8px;background:#faf9ff}.manage-panel h4{margin:0 0 10px;color:#39374d;font:700 12px Manrope,sans-serif}.manage-form{display:flex;gap:8px;margin-bottom:12px}.manage-form input{flex:1;padding:6px 9px;border:1px solid #e8e6f0;border-radius:6px;background:#fff;color:#454358;font-size:10px}.manage-list{margin:12px 0 0;padding:0;list-style:none;display:grid;gap:6px}.manage-list li{padding:6px 10px;border:1px solid #f0eff4;border-radius:6px;background:#fff;color:#454358;font-size:10px}
+@media(max-width:900px){.library-form{grid-template-columns:1fr}.form-row{grid-template-columns:1fr}.form-row .form-field:nth-child(n){grid-column:span 1}.library-items{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}.manage-row{grid-template-columns:1fr}}
+@media(max-width:620px){.stat-mini{padding:10px}.stat-mini strong{font-size:14px}.library-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.library-form{padding:12px}.library-items{grid-template-columns:1fr}.library-card{padding:12px}.library-card-header{gap:8px}.manage-row{gap:12px}}
 .avatar{background:#493052;color:#ffd2f1}
-.topbar{background:#171127}
+.topbar{background:#151a2e}
 .icon-button,.week-navigation button{background:var(--surface-raised);border-color:var(--border);color:var(--accent)}
 .stat-card,.panel{background:var(--surface);border-color:var(--border);box-shadow:0 4px 18px #09041555}
 .primary-button{box-shadow:0 4px 16px #f682d12e}
@@ -41,7 +44,7 @@ body{background:radial-gradient(ellipse at 85% 0%,#342050 0%,transparent 42%),#1
 .lavender,.peach,.weather-icon{color:#ffb5e5;background:var(--accent-surface)}
 .text-button,.habit-cancel,.habit-action,.nhl-team-abbr,.habit-title-toggle:hover>span{color:var(--accent)}
 .progress,.habit-progress,.habit-trend-track,.weekly-day-track,.weekly-habit-progress{background:#352945}
-.progress span,.habit-progress span,.habit-trend-track span,.weekly-day-track span,.weekly-habit-progress i{background:linear-gradient(180deg,#f682d1,#9b8cff)}
+.progress span,.habit-progress span,.habit-trend-track span,.weekly-day-track span,.weekly-habit-progress i{background:linear-gradient(180deg,#f682d1,#77b8f5)}
 .nhl-game,.habit-card,.task-card,.weekly-habit-stats>div{border-color:var(--border)}
 .nhl-team-row,.weekly-habit-row,.category-manager-heading strong{color:var(--text)}
 .nhl-status-dot{background:#ae9bbd}
@@ -76,3 +79,53 @@ body{background:radial-gradient(ellipse at 85% 0%,#342050 0%,transparent 42%),#1
 @media(max-width:620px){.sidebar{border-bottom-color:var(--border)}}
 .grafana-link{color:var(--accent);font-size:12px;font-weight:600;text-decoration:none;white-space:nowrap}.grafana-link:hover{text-decoration:underline;text-underline-offset:3px}
 @media(max-width:620px){.sidebar{height:auto;min-height:57px;flex-wrap:wrap;padding:14px 17px 8px;gap:8px}.sidebar nav{display:flex;width:100%;gap:5px;overflow-x:auto}.nav-item{height:36px;flex-shrink:0;padding:0 10px;gap:7px;white-space:nowrap}}
+
+.library-add-button{height:33px;font-size:10px}
+.library-panel .stat-mini,.library-panel .library-card,.library-panel .manage-list li{background:var(--surface);border-color:var(--border);color:var(--text)}
+.library-panel .library-form,.library-panel .manage-panel{background:#241c39;border-color:var(--border)}
+.library-panel .stat-mini-label,.library-panel .library-empty,.library-panel .library-card-meta,.library-panel .library-card-description{color:var(--muted)}
+.library-panel .stat-mini strong,.library-panel .library-card-title h3,.library-panel .manage-panel h4{color:var(--text)}
+.library-panel .form-field label{color:#e9ddf5}
+.library-panel .form-field input,.library-panel .form-field select,.library-panel .form-field textarea,.library-panel .manage-form input{min-width:0;background:#151020;border-color:#665078;color:var(--text)}
+.library-panel .manage-form input::placeholder{color:#bfaecb}
+.library-panel .library-manage-section{border-color:var(--border)}
+.library-panel .library-type,.library-panel .category-tag{background:#243c4a;color:#a6f1f3}
+.library-panel .tag-tag,.library-panel .badge-green{background:#203d2c;color:#8ce4a9}
+.library-panel .badge-blue{background:#243c4a;color:#a6f1f3}
+.library-panel .badge-orange{background:#49331e;color:#ffd096}
+.library-panel .badge-red{background:#492a29;color:#ffada5}
+.library-panel .badge-gray{background:#352945;color:var(--muted)}
+.library-panel .library-error{background:#492a29;color:#ffada5}
+.library-panel .library-success{background:#203d2c;color:#8ce4a9}
+@media(max-width:620px){.library-add-button{padding:0 9px}.library-panel .manage-form{flex-wrap:wrap}.library-panel .manage-form input{flex-basis:100%}}
+.metadata-lookup{grid-column:1/-1;padding:13px;border:1px solid var(--border);border-radius:8px;background:var(--surface)}
+.metadata-heading strong,.metadata-heading span{display:block}.metadata-heading strong{font-size:12px}.metadata-heading span{margin-top:4px;color:var(--muted);font-size:10px}
+.metadata-search,.library-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));align-items:end;gap:10px}
+.metadata-search{margin-top:12px}.library-filters{margin-top:18px}
+.metadata-search label,.library-filters label{display:grid;gap:6px;color:#e9ddf5;font-size:10px;font-weight:600;min-width:0}
+.metadata-search input,.metadata-search select,.library-filters input,.library-filters select{width:100%;min-width:0;min-height:34px;padding:8px 9px;border:1px solid #665078;border-radius:6px;background:#151020;color:var(--text);font:inherit}
+.metadata-search .primary-button{height:34px;font-size:10px}.metadata-search .primary-button:disabled{opacity:.6;cursor:wait}
+.metadata-results{display:grid;gap:8px;margin-top:12px}.metadata-results>p,.metadata-error{margin:0;color:var(--muted);font-size:10px}.metadata-error{margin-top:10px;color:#ffada5}
+.metadata-result{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px;border:1px solid var(--border);border-radius:6px;background:#241c39}
+.metadata-result strong,.metadata-result span,.metadata-result small{display:block;overflow-wrap:anywhere}.metadata-result strong{font-size:11px}.metadata-result span,.metadata-result small{margin-top:4px;color:var(--muted);font-size:10px}
+.metadata-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.metadata-actions .text-button{white-space:nowrap}
+.library-assignments{display:flex;flex-wrap:wrap;align-content:start;gap:10px;margin:0;padding:10px;border:1px solid var(--border);border-radius:6px;color:var(--muted);font-size:10px}
+.library-assignments legend{padding:0 4px;color:#e9ddf5;font-weight:600}.library-assignments label{display:flex;align-items:center;gap:5px}.library-assignments input{accent-color:#f682d1}
+.library-cover{float:left;width:70px;max-height:105px;object-fit:contain;object-position:top;margin:0 12px 8px 0;border-radius:4px}
+.library-card{display:flow-root;min-width:0}.library-card-title{min-width:0}.library-card-title h3{overflow-wrap:anywhere}
+.library-progress{display:grid;gap:5px;margin:10px 0;color:var(--muted);font-size:10px}.library-progress progress{width:100%;height:6px;accent-color:#f682d1}
+.library-details{clear:both;margin-top:12px;border-top:1px solid var(--border);padding-top:9px;color:var(--muted);font-size:10px}.library-details summary{cursor:pointer;color:var(--accent);font-weight:600}.library-details dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 10px;margin:10px 0 0}.library-details dt{color:#e9ddf5;font-weight:600}.library-details dd{margin:0;overflow-wrap:anywhere;white-space:pre-wrap}
+@media(max-width:620px){.metadata-search,.library-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.metadata-result{align-items:flex-start;flex-direction:column}.metadata-search label:nth-child(2){grid-column:1/-1}}
+.goodreads-import{margin-top:16px;padding:14px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font-size:11px}
+.goodreads-import p{color:var(--muted);line-height:1.5}.goodreads-heading{display:flex;justify-content:space-between;gap:12px}.goodreads-heading strong,.goodreads-report>strong{font-size:12px}.goodreads-heading p{margin:5px 0}
+.goodreads-controls{display:flex;align-items:end;flex-wrap:wrap;gap:10px}.goodreads-controls label{display:grid;gap:7px;min-width:0;color:#e9ddf5;font-weight:600}.goodreads-controls input{max-width:100%;font:inherit}
+.goodreads-report{margin-top:14px}.goodreads-rows{display:grid;gap:6px;margin:10px 0}.goodreads-row{padding:9px;border:1px solid var(--border);border-radius:6px;background:#241c39;overflow-wrap:anywhere}.goodreads-row strong span,.goodreads-row div{color:var(--muted);font-weight:400}.goodreads-row div{margin-top:4px}.goodreads-report>.primary-button{margin-top:10px}.goodreads-history{margin-top:14px;color:var(--muted)}.goodreads-history summary{cursor:pointer;color:var(--accent);font-weight:600}
+.goodreads-text{white-space:pre-wrap}
+.library-pagination{display:flex;justify-content:center;align-items:center;gap:12px;margin:16px 0;color:var(--muted);font-size:11px}.library-pagination button:disabled{opacity:.5;cursor:default}
+.goodreads-controls input[type=text],.goodreads-controls select{min-height:34px;padding:8px 9px;border:1px solid #665078;border-radius:6px;background:#151020;color:var(--text);font:inherit}
+.library-view-switch{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px}.library-view-switch button{padding:8px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface-raised);color:var(--muted);font-size:11px;font-weight:600}.library-view-switch button[aria-pressed=true]{border-color:#6c8cbd;background:#243c5c;color:#cbe4ff}
+.nobel-intro,.nobel-source,.nobel-count{color:var(--muted);font-size:11px;line-height:1.55}.nobel-intro{margin:12px 0 0}.nobel-source{margin:10px 0 0}.nobel-source a,.nobel-card a{color:#a7d6ff;text-underline-offset:3px}.nobel-warning{padding:10px;border-radius:7px;background:#49331e;color:#ffd096;font-size:11px}
+.nobel-filters{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}.nobel-filters label{display:grid;gap:6px;min-width:170px;color:#e9ddf5;font-size:10px;font-weight:600}.nobel-filters select{min-height:34px;padding:8px 9px;border:1px solid #665078;border-radius:6px;background:#151020;color:var(--text);font:inherit}
+.nobel-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px}.nobel-card{padding:14px;border:1px solid var(--border);border-radius:9px;background:var(--surface-raised)}.nobel-card-meta{display:flex;justify-content:space-between;gap:8px;color:#a7c7ed;font-size:10px;font-weight:700}.nobel-card h3{margin:10px 0 6px;font:700 13px Manrope,sans-serif}.nobel-card p{color:var(--muted);font-size:11px;line-height:1.55}.nobel-card a{font-size:10px;font-weight:600}
+.nobel-publications{margin-top:12px;padding-top:10px;border-top:1px solid var(--border)}.nobel-publications summary{color:#cbe4ff;font-size:11px;font-weight:600;cursor:pointer}.nobel-publications ul{list-style:none;padding:0;margin:0}.nobel-publications li+li{margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}.nobel-publications h4{margin:10px 0 4px;font-size:11px;line-height:1.45}.nobel-publication-links{display:flex;flex-wrap:wrap;gap:8px 12px;overflow-wrap:anywhere}
+@media(max-width:620px){.nobel-filters label{min-width:0;flex:1 1 130px}}

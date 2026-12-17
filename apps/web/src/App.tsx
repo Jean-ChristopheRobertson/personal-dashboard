@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import HabitTracker, { HabitWeeklySummary, type Habit, type HabitLoadStatus, type HabitSummary } from './HabitTracker'
 import TaskTracker from './TaskTracker'
+import LibraryPage from './LibraryPage'
 
 type WeatherData = {
   location: string
@@ -223,6 +224,7 @@ function App() {
           <a className="nav-item active" href="#overview"><span>◫</span> Overview</a>
           <a className="nav-item" href="#tasks"><span>☷</span> Tasks & habits</a>
           <a className="nav-item" href="#learning"><span>⌘</span> Weekly activity</a>
+          <a className="nav-item" href="#library"><span>📚</span> Library</a>
           <a className="nav-item" href="#nhl"><span>◉</span> NHL scores</a>
         </nav>
       </aside>
@@ -295,6 +297,8 @@ function App() {
               <span>{scoresError ? ' · Refresh failed' : scoreboard ? ' · Updates every minute' : ''}</span>
             </div>
           </section>
+
+          <LibraryPage />
 
         </div>
       </section>
