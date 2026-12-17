@@ -169,8 +169,16 @@ jobs:
           docker run -d --name library-ci-web --network library-ci -p 127.0.0.1::80 personal-dashboard-web:ci
           port="$(docker port library-ci-web 80 | sed 's/.*://')"
           url="http://127.0.0.1:${port}/library-api/api/v1/reading-items"
-          curl --fail --silent --show-error --retry 20 --retry-connrefused --retry-delay 1 \
-            "${url}/stats/summary" | jq -e '.totalItems == 0'
+          for attempt in $(seq 1 30); do
+            if summary="$(curl --fail --silent --show-error --max-time 2 "${url}/stats/summary")"; then break; fi
+            if [ "$attempt" -eq 30 ]; then
+              docker logs library-ci-service
+              docker logs library-ci-web
+              exit 1
+            fi
+            sleep 1
+          done
+          printf '%s\n' "$summary" | jq -e '.totalItems == 0'
           curl --fail --silent --show-error -X POST -H 'Content-Type: application/json' \
             --data '{"itemType":"book","title":"Smoke test","authors":"Test author","status":"want_to_read"}' \
             "$url" | jq -e '.id != null and .title == "Smoke test"'
