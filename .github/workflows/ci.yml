@@ -149,6 +149,13 @@ jobs:
         run: |
           set -euo pipefail
           cleanup() {
+            status=$?
+            if [ "$status" -ne 0 ]; then
+              for container in library-ci-web library-ci-service library-ci-db; do
+                echo "Logs for ${container}:"
+                docker logs "$container" 2>&1 || true
+              done
+            fi
             docker rm -f library-ci-web library-ci-service library-ci-db >/dev/null 2>&1 || true
             docker network rm library-ci >/dev/null 2>&1 || true
           }
@@ -169,8 +176,14 @@ jobs:
           docker run -d --name library-ci-web --network library-ci -p 127.0.0.1::80 personal-dashboard-web:ci
           port="$(docker port library-ci-web 80 | sed 's/.*://')"
           url="http://127.0.0.1:${port}/library-api/api/v1/reading-items"
-          curl --fail --silent --show-error --retry 20 --retry-connrefused --retry-delay 1 \
-            "${url}/stats/summary" | jq -e '.totalItems == 0'
+          for attempt in $(seq 1 30); do
+            if response="$(curl --fail --silent --show-error --connect-timeout 2 --max-time 5 "${url}/stats/summary")"; then
+              break
+            fi
+            if [ "$attempt" -eq 30 ]; then echo "Library proxy did not become ready" >&2; exit 1; fi
+            sleep 1
+          done
+          printf '%s\n' "$response" | jq -e '.totalItems == 0'
           curl --fail --silent --show-error -X POST -H 'Content-Type: application/json' \
             --data '{"itemType":"book","title":"Smoke test","authors":"Test author","status":"want_to_read"}' \
             "$url" | jq -e '.id != null and .title == "Smoke test"'
