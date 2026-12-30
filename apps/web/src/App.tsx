@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import HabitTracker, { HabitWeeklySummary, type Habit, type HabitLoadStatus, type HabitSummary } from './HabitTracker'
 import TaskTracker from './TaskTracker'
 import LibraryPage from './LibraryPage'
+import HealthTracker from './HealthTracker'
 
 type WeatherData = {
   location: string
@@ -225,6 +226,7 @@ function App() {
           <a className="nav-item" href="#tasks"><span>☷</span> Tasks & habits</a>
           <a className="nav-item" href="#learning"><span>⌘</span> Weekly activity</a>
           <a className="nav-item" href="#library"><span>📚</span> Library</a>
+          <a className="nav-item" href="#health"><span>♥</span> Health tracker</a>
           <a className="nav-item" href="#nhl"><span>◉</span> NHL scores</a>
         </nav>
       </aside>
@@ -268,6 +270,8 @@ function App() {
             />
             <HabitWeeklySummary habits={habitData.habits} status={habitData.status} />
           </section>
+
+          <HealthTracker />
 
           <section className="panel nhl-panel" id="nhl" aria-label="NHL scores">
             <div className="panel-header">
