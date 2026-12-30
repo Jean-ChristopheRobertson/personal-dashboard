@@ -57,7 +57,7 @@ func run() error {
 	addr := ":" + envOr("PORT", "8082")
 	server := &http.Server{
 		Addr:              addr,
-		Handler:           newHandlerWithTaskStore(postgresTaskStore{db: db}),
+		Handler:           newHandlerWithStores(postgresTaskStore{db: db}, postgresHealthStore{db: db}),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	slog.Info("task service listening", "address", addr)
@@ -73,11 +73,16 @@ func newHandler() http.Handler {
 }
 
 func newHandlerWithTaskStore(store taskStore) http.Handler {
+	return newHandlerWithStores(store, nil)
+}
+
+func newHandlerWithStores(tasks taskStore, health healthStore) http.Handler {
 	metrics := telemetry.NewHTTPMetrics(
 		"task-service",
 		"/healthz",
 		"/api/v1/tasks",
 		"/api/v1/task-categories",
+		"/api/v1/health",
 		"/metrics",
 	)
 	mux := http.NewServeMux()
@@ -85,8 +90,11 @@ func newHandlerWithTaskStore(store taskStore) http.Handler {
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte("ok\n"))
 	})
-	if store != nil {
-		mux.Handle("/", taskHandler(store))
+	if tasks != nil {
+		mux.Handle("/", taskHandler(tasks))
+	}
+	if health != nil {
+		mux.Handle("/api/v1/health/", healthHandler(health))
 	}
 	mux.Handle("GET /metrics", metrics)
 	return metrics.Middleware(mux)

@@ -1,8 +1,8 @@
 # Personal Dashboard
 
-Local-first personal dashboard and software-learning project. The app includes a React + Vite + TypeScript frontend, Go services named `weather-service`, `nhl-service`, and `task-service`, PostgreSQL-backed habit and task trackers, and an optional local observability profile (Prometheus, Loki, Grafana, and OpenTelemetry Collector).
+Local-first personal dashboard and software-learning project. The app includes a React + Vite + TypeScript frontend, Go services named `weather-service`, `nhl-service`, and `task-service`, PostgreSQL-backed habit, task, and health trackers, and an optional local observability profile (Prometheus, Loki, Grafana, and OpenTelemetry Collector).
 
-> This is an early development scaffold, not an authenticated or production-ready application. Habit data is persisted locally in PostgreSQL; other dashboard content still includes synthetic preview data alongside live Ottawa weather. Do not enter real personal or financial information.
+> This is an early development scaffold, not an authenticated or production-ready application. Habit, task, and health data are persisted locally in PostgreSQL; weather is live, while some other dashboard sections may use preview data. Do not enter real personal or financial information.
 
 ## Prerequisites
 
@@ -30,6 +30,7 @@ Open:
 - Habit API: http://localhost:8080/api/v1/habits (requires `from` and `to` dates in `YYYY-MM-DD` format)
 - Task API: http://localhost:8082/api/v1/tasks
 - Task category API: http://localhost:8082/api/v1/task-categories
+- Health tracker API: http://localhost:8082/api/v1/health/runs
 - Weather service health: http://localhost:8080/healthz
 - Weather service sample summary: http://localhost:8080/api/v1/summary
 - Current Ottawa weather: http://localhost:8080/api/v1/weather
@@ -43,6 +44,8 @@ The dashboard's Grafana link opens **Service traffic, SLOs & logs** using the lo
 The habit tracker lets you create, edit, prioritize, and delete habits, set a target of 1–7 completions per week, and record a daily check-in. It shows progress toward the current weekly target and a four-week completion history. The weekly activity panel summarizes daily check-ins, goals met, and per-habit progress, with navigation across up to 13 weeks. Habits and completion records are stored in PostgreSQL.
 
 The task tracker lets you add, edit, and delete tasks, set due dates, assign editable categories, and choose low/medium/high importance. Importance colors are green, amber, and red, respectively. Tasks can repeat daily, weekly, or monthly; completing a recurring task advances its due date to the next occurrence. A series continues until its repeat setting is changed to **Never**. Deleting a category leaves its tasks intact and clears their category. Tasks and categories are stored in PostgreSQL.
+
+The health tracker records runs (distance, duration, route, and notes), workouts with exercises and set-by-set reps/weights, and bodyweight measurements. Distance and weight units are selected per entry (km/mi and kg/lb). The Personal records panel shows each exercise's highest logged weight across both weight units and also supports manually saved records. Goals can be saved for running distance or duration, lifting weight, and bodyweight, with an optional target date and a complete/reopen action. Health data is stored in PostgreSQL.
 
 The Library tracks books, articles, and papers, including reading status, progress, ratings, notes, categories, and tags. Search matches titles, authors, and notes; filters and sorting operate on the loaded library. Use **Find metadata** in the item form to search Open Library by title, author, or ISBN, browse editions, or look up a DOI through Crossref. Search terms are sent to the selected external provider; external cover URLs are loaded by the browser. Review the selected metadata before saving: existing values require confirmation before replacement, missing fields remain unchanged, and partial publication dates are not converted into invented dates. Lookups require internet access; provider errors or rate limits leave manual entry available. Successful provider responses are cached in memory for 15 minutes.
 
